@@ -27,6 +27,8 @@ GQA_EXPAND = os.environ.get("IIPC_GQA_EXPAND", "1") == "1"
 HYBRID = os.environ.get("IIPC_HYBRID", "0") == "1"
 VEC_WRITE = os.environ.get("IIPC_VEC_WRITE", "1") == "1"  # scatter K/V in one kernel per layer
 ADMIT_ORDER = os.environ.get("IIPC_ADMIT_ORDER", "fifo")  # fifo | shortest
+EARLY_EMIT = os.environ.get("IIPC_EARLY_EMIT", "1") == "1"  # emit decode commits before prefill forward
+YIELD_LAYERS = int(os.environ.get("IIPC_YIELD_LAYERS", "0"))  # >0: split prefill at layer N, decode in between
 
 RESERVE_INIT_MS = 2.0
 RESERVE_MAX_MS = 12.0

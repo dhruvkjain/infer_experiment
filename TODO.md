@@ -27,12 +27,14 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done
 - [ ] Mask-free decode forward (q_len=1): explicit score/bias/softmax/bmm instead of masked SDPA
 - [ ] Length bucketing for prefill packing (reduce `q_max` padding waste)
 - [ ] CUDA graphs / `torch.compile` with fixed shape buckets pre-captured in warmup (only if profile shows CPU launch overhead dominates)
-- [ ] Layer-level yielding: interleave decode streams across prefill layers (targets Pressure worst gap)
+- [x] Layer-level yielding implemented (`batch_forward_staged` + `IIPC_YIELD_LAYERS`), awaiting T4 A/B
 
 ## 3. Scheduler / admission sweeps
 - [x] `IIPC_JITTER_MS` 20 / 40 / 60 / 80 / 120 baseline sweep (20 and 60 best; 120 hurts Pressure gap)
 - [ ] `RESERVE_*`, `BANK_MAX_MS`, `MAX_IDLE_CHUNK`, `PREFILL_PACK` sweeps
-- [~] Admission order (`IIPC_ADMIT_ORDER=fifo|shortest`, implemented): T4 A/B pending
+- [x] Admission order (`IIPC_ADMIT_ORDER=fifo|shortest`) — **ruled out, shortest regresses**: Burst 1713.8 → 1888.1 ms, forwards 74 → 78 at JITTER=20; FIFO stays default (delaying long prompts directly hurts the max-TTFT p95 with 12 requests)
+- [~] Early decode emission (`IIPC_EARLY_EMIT=1` default): emit decode commits right after the decode forward instead of waiting for the step's prefill forward
+- [~] Layer-level yielding (`IIPC_YIELD_LAYERS=0` default, >0 active): staged prefill forward yields mid-layer-stack so a second decode forward/emit can run between the two halves; exactness verified on ragged/hybrid CPU cases and KV pool identical for prefill slots"}
 - [ ] Keep decode-first scheduling (prefill-first is ruled out: long steady-stream stalls)
 
 ## 4. Prefix reuse validation

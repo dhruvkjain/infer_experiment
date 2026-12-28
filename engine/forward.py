@@ -28,22 +28,8 @@ class Job:
 
 
 @torch.inference_mode()
-def batch_forward(
-    model,
-    cache: StaticKVCache,
-    jobs: list[Job],
-) -> list[tuple[int, int]]:
-    """Run one batched forward for jobs and return (job_index, argmax_token_id).
-
-    Each job's tokens are contiguous absolute positions starting at job.pos in
-    its own KV slot. The returned logits are greedy argmax with lowest ID on
-    ties (torch.argmax returns the first maximum).
-    """
-    if not jobs:
-        return []
-
+def _prepare(model, cache: StaticKVCache, jobs: list[Job]) -> dict:
     device = cache.pool.device
-    dtype = cache.pool.dtype
     b = len(jobs)
     q_lens = [len(j.input_ids) for j in jobs]
     q_max = max(q_lens)
@@ -100,59 +86,132 @@ def batch_forward(
             if mask is not None:
                 mask[i, 0, :n, : j.pos + n] = key_positions[i][:, None] >= kv_positions[i][None, :]
 
-    layers = model.model.layers
+    hidden = model.model.embed_tokens(ids)
+    cos, sin = model.model.rotary_emb(hidden, pos_ids)
+    return {
+        "b": b,
+        "q_lens": q_lens,
+        "q_max": q_max,
+        "s_max": s_max,
+        "mask": mask,
+        "slots": slots,
+        "write_b": write_b,
+        "write_q": write_q,
+        "write_slot": write_slot,
+        "write_pos": write_pos,
+        "hidden": hidden,
+        "cos": cos,
+        "sin": sin,
+    }
+
+
+@torch.inference_mode()
+def _layer_step(model, cache: StaticKVCache, layer_idx: int, layer, state: dict) -> None:
+    b = state["b"]
+    q_max = state["q_max"]
+    s_max = state["s_max"]
+    mask = state["mask"]
+    slots = state["slots"]
+    hidden = state["hidden"]
+    cos, sin = state["cos"], state["sin"]
+
+    attn = layer.self_attn
     n_heads = int(model.config.num_attention_heads)
     n_groups = n_heads // cache.n_kv
     head_dim = cache.head_dim
     hidden_size = model.config.hidden_size
-    hidden = model.model.embed_tokens(ids)
-    cos, sin = model.model.rotary_emb(hidden, pos_ids)
 
-    for layer_idx, layer in enumerate(layers):
-        attn = layer.self_attn
-        normed = layer.input_layernorm(hidden)
-        q = attn.q_proj(normed).view(b, q_max, n_heads, head_dim).transpose(1, 2)
-        k = attn.k_proj(normed).view(b, q_max, cache.n_kv, head_dim).transpose(1, 2)
-        v = attn.v_proj(normed).view(b, q_max, cache.n_kv, head_dim).transpose(1, 2)
-        q, k = apply_rotary_pos_emb(q, k, cos, sin)
+    normed = layer.input_layernorm(hidden)
+    q = attn.q_proj(normed).view(b, q_max, n_heads, head_dim).transpose(1, 2)
+    k = attn.k_proj(normed).view(b, q_max, cache.n_kv, head_dim).transpose(1, 2)
+    v = attn.v_proj(normed).view(b, q_max, cache.n_kv, head_dim).transpose(1, 2)
+    q, k = apply_rotary_pos_emb(q, k, cos, sin)
 
-        if config.VEC_WRITE:
-            cache.write_all(layer_idx, write_b, write_q, write_slot, write_pos, k, v)
-        else:
-            for i, j in enumerate(jobs):
-                n = q_lens[i]
-                cache.write(layer_idx, j.slot, j.pos, k[i, :, :n, :], v[i, :, :n, :])
-
-        k_all, v_all = cache.gather(layer_idx, slots, s_max)
-        # HF expands K/V explicitly whenever a mask is present; with no mask it
-        # uses SDPA's enable_gqa. Both expand to the same [B, n_heads, S, D].
-        if mask is not None or config.GQA_EXPAND:
-            k_all = repeat_kv(k_all, n_groups)
-            v_all = repeat_kv(v_all, n_groups)
-            gqa = False
-        else:
-            gqa = True
-        attn_out = F.scaled_dot_product_attention(
-            q,
-            k_all,
-            v_all,
-            attn_mask=mask,
-            dropout_p=0.0,
-            scale=attn.scaling,
-            is_causal=(mask is None and q_max > 1),
-            enable_gqa=gqa,
+    if config.VEC_WRITE:
+        cache.write_all(
+            layer_idx, state["write_b"], state["write_q"], state["write_slot"], state["write_pos"], k, v
         )
-        attn_out = attn_out.transpose(1, 2).contiguous().view(b, q_max, hidden_size)
-        hidden = hidden + attn.o_proj(attn_out)
-        normed = layer.post_attention_layernorm(hidden)
-        hidden = hidden + layer.mlp(normed)
+    else:
+        for i, job in enumerate(state["jobs"]):
+            n = len(job.input_ids)
+            cache.write(layer_idx, job.slot, job.pos, k[i, :, :n, :], v[i, :, :n, :])
 
-    hidden = model.model.norm(hidden)
+    k_all, v_all = cache.gather(layer_idx, slots, s_max)
+    # HF expands K/V explicitly whenever a mask is present; with no mask it
+    # uses SDPA's enable_gqa. Both expand to the same [B, n_heads, S, D].
+    if mask is not None or config.GQA_EXPAND:
+        k_all = repeat_kv(k_all, n_groups)
+        v_all = repeat_kv(v_all, n_groups)
+        gqa = False
+    else:
+        gqa = True
+    attn_out = F.scaled_dot_product_attention(
+        q,
+        k_all,
+        v_all,
+        attn_mask=mask,
+        dropout_p=0.0,
+        scale=attn.scaling,
+        is_causal=(mask is None and q_max > 1),
+        enable_gqa=gqa,
+    )
+    attn_out = attn_out.transpose(1, 2).contiguous().view(b, q_max, hidden_size)
+    hidden = hidden + attn.o_proj(attn_out)
+    normed = layer.post_attention_layernorm(hidden)
+    state["hidden"] = hidden + layer.mlp(normed)
+
+
+@torch.inference_mode()
+def _finish(model, jobs: list[Job], state: dict) -> list[tuple[int, int]]:
+    hidden = model.model.norm(state["hidden"])
+    device = hidden.device
     out_jobs = [i for i, j in enumerate(jobs) if j.need_logits]
     if not out_jobs:
         return []
     rows = torch.tensor(out_jobs, dtype=torch.long, device=device)
-    cols = torch.tensor([q_lens[i] - 1 for i in out_jobs], dtype=torch.long, device=device)
+    cols = torch.tensor([state["q_lens"][i] - 1 for i in out_jobs], dtype=torch.long, device=device)
     logits = model.lm_head(hidden[rows, cols])
     picked = torch.argmax(logits, dim=-1).tolist()
     return [(i, int(tok)) for i, tok in zip(out_jobs, picked)]
+
+
+@torch.inference_mode()
+def batch_forward(
+    model,
+    cache: StaticKVCache,
+    jobs: list[Job],
+) -> list[tuple[int, int]]:
+    """Run one batched forward for jobs and return (job_index, argmax_token_id).
+
+    Each job's tokens are contiguous absolute positions starting at job.pos in
+    its own KV slot. The returned logits are greedy argmax with lowest ID on
+    ties (torch.argmax returns the first maximum).
+    """
+    if not jobs:
+        return []
+    state = _prepare(model, cache, jobs)
+    state["jobs"] = jobs
+    for layer_idx, layer in enumerate(model.model.layers):
+        _layer_step(model, cache, layer_idx, layer, state)
+    return _finish(model, jobs, state)
+
+
+def batch_forward_staged(model, cache: StaticKVCache, jobs: list[Job], split_layer: int):
+    """Yield after `split_layer` layers, then finish and return argmax results.
+
+    Used by layer-level yielding: a decode forward can execute between the two
+    halves of a prefill forward. Decode and prefill jobs occupy disjoint KV
+    slots, so the interleaved decode forward cannot perturb the prefill's
+    hidden state or its cached K/V.
+    """
+    with torch.inference_mode():
+        state = _prepare(model, cache, jobs)
+        state["jobs"] = jobs
+        layers = model.model.layers
+        split = max(1, min(len(layers) - 1, int(split_layer)))
+        for layer_idx in range(split):
+            _layer_step(model, cache, layer_idx, layers[layer_idx], state)
+        yield
+        for layer_idx in range(split, len(layers)):
+            _layer_step(model, cache, layer_idx, layers[layer_idx], state)
+        return _finish(model, jobs, state)

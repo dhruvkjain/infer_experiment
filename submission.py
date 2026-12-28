@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Callable, Literal, Protocol, TypedDict
 
 from engine import config
 from engine.cache import PrefixCache, StaticKVCache
-from engine.forward import batch_forward
+from engine.forward import Job, batch_forward, batch_forward_staged
 from engine.scheduler import Plan, RequestState, Scheduler
 
 if TYPE_CHECKING:
@@ -121,7 +121,30 @@ class TwoClockEngine:
             self.counters["prefill_calls"] += 1
         return commits
 
-    def _execute(self, plan: Plan) -> tuple[list[tuple[str, int]], float, float | None, float | None]:
+    def _emit_commits(self, commits: list[tuple[str, int]], emit: Callable[[str, int], None]) -> None:
+        for rid, tok in commits:
+            self.active[rid].tokens.append(tok)
+            emit(rid, tok)
+
+    def _extra_decode(self, emit: Callable[[str, int], None]) -> float:
+        """Advance decoding requests one more token; used between prefill halves."""
+        jobs: list[Job] = []
+        ids: list[str] = []
+        for rid, st in self.active.items():
+            if st.phase == "decode" and len(st.tokens) < st.output_tokens:
+                jobs.append(Job(st.slot, st.kv_len, [st.tokens[-1]], True))
+                ids.append(rid)
+        if not jobs:
+            return 0.0
+        t0 = time.perf_counter()
+        result = batch_forward(self.model, self.cache, jobs)
+        ms = (time.perf_counter() - t0) * 1000.0
+        self._emit_commits(self._apply_result(result, ids, jobs, "decode"), emit)
+        return ms
+
+    def _execute(
+        self, plan: Plan, emit: Callable[[str, int], None]
+    ) -> tuple[list[tuple[str, int]], float, float | None, float | None]:
         if config.HYBRID:
             t0 = time.perf_counter()
             result = batch_forward(self.model, self.cache, plan.decode_jobs + plan.prefill_jobs)
@@ -133,16 +156,37 @@ class TwoClockEngine:
         commits: list[tuple[str, int]] = []
         decode_ms = None
         prefill_ms = None
+        early = config.EARLY_EMIT
         if plan.decode_jobs:
             t0 = time.perf_counter()
             result = batch_forward(self.model, self.cache, plan.decode_jobs)
             decode_ms = (time.perf_counter() - t0) * 1000.0
-            commits.extend(self._apply_result(result, plan.decode_ids, plan.decode_jobs, "decode"))
+            dec_commits = self._apply_result(result, plan.decode_ids, plan.decode_jobs, "decode")
+            if early:
+                self._emit_commits(dec_commits, emit)
+            else:
+                commits.extend(dec_commits)
         if plan.prefill_jobs:
-            t0 = time.perf_counter()
-            result = batch_forward(self.model, self.cache, plan.prefill_jobs)
-            prefill_ms = (time.perf_counter() - t0) * 1000.0
-            commits.extend(self._apply_result(result, plan.prefill_ids, plan.prefill_jobs, "prefill"))
+            if config.YIELD_LAYERS > 0 and decode_ms is not None:
+                gen = batch_forward_staged(self.model, self.cache, plan.prefill_jobs, config.YIELD_LAYERS)
+                t0 = time.perf_counter()
+                next(gen)
+                first_ms = (time.perf_counter() - t0) * 1000.0
+                extra_ms = self._extra_decode(emit)
+                t1 = time.perf_counter()
+                try:
+                    gen.send(None)
+                except StopIteration as stop:
+                    result = stop.value
+                tail_ms = (time.perf_counter() - t1) * 1000.0
+                decode_ms += extra_ms
+                prefill_ms = first_ms + tail_ms
+                commits.extend(self._apply_result(result, plan.prefill_ids, plan.prefill_jobs, "prefill"))
+            else:
+                t0 = time.perf_counter()
+                result = batch_forward(self.model, self.cache, plan.prefill_jobs)
+                prefill_ms = (time.perf_counter() - t0) * 1000.0
+                commits.extend(self._apply_result(result, plan.prefill_ids, plan.prefill_jobs, "prefill"))
         return commits, (decode_ms or 0.0) + (prefill_ms or 0.0), decode_ms, prefill_ms
 
     def step(self, arrivals: list[Request], emit: Callable[[str, int], None]) -> None:
@@ -153,7 +197,7 @@ class TwoClockEngine:
 
         active = list(self.active.values())
         plan = self.scheduler.plan(active, len(self.queue))
-        commits, forward_ms, decode_ms, prefill_ms = self._execute(plan)
+        commits, forward_ms, decode_ms, prefill_ms = self._execute(plan, emit)
 
         for rid, tok in commits:
             st = self.active[rid]

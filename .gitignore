@@ -1,5 +1,5 @@
 __pycache__/
 /results/sweep-runs/
-/results/profile-shapes.json
+/results/profile-*.json
 /results/step-trace*.json
 /results/sweep.jsonl
