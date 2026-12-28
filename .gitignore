@@ -2,4 +2,4 @@ __pycache__/
 /results/sweep-runs/
 /results/profile-*.json
 /results/step-trace*.json
-/results/sweep.jsonl
+/results/sweep*.jsonl
