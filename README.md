@@ -81,6 +81,25 @@ with makespan at 25–30% of baseline and Pressure p95 TTFT at 25.6% of baseline
 
 See `report.pdf` for the mechanism-to-counter analysis and observed limits.
 
+## Benchmarking and profiling tools
+
+All experimental outputs are ignored by git except the final `results/practice.json`.
+See `TODO.md` for the full optimization roadmap.
+
+```bash
+# Shape x SDPA backend x GQA expansion matrix (CUDA events + host enqueue time)
+python benchmark/profile_shapes.py --out results/profile-shapes.json
+python benchmark/profile_shapes.py --shapes decode_b8 --profiler --out results/profile-decode.json
+
+# Per-step trace of a real replay (unsynced judge-equivalent clock)
+python benchmark/step_trace.py --public-inputs public-inputs.json \
+  --workload pressure --variant optimized --out results/step-trace-pressure.json
+
+# Env-knob grid; each config runs in a fresh subprocess, results appended to JSONL
+python benchmark/sweep.py --public-inputs public-inputs.json \
+  --grid IIPC_JITTER_MS=20,40,60,80,120 --trials 3 --out results/sweep.jsonl
+```
+
 ## Repository layout
 
 - `submission.py` — judge adapter (`make_engine`), step execution, counters
@@ -91,5 +110,7 @@ See `report.pdf` for the mechanism-to-counter analysis and observed limits.
 - `benchmark/practice.py` — baseline reference, warmup/replay contract, JSON writer
 - `benchmark/setup_t4.py`, `benchmark/prepare_inputs.py` — Colab environment and tokenization
 - `benchmark/debug_exact.py`, `benchmark/debug_trace.py`, `benchmark/debug_baseline.py` — local checks
+- `benchmark/profile_shapes.py`, `benchmark/step_trace.py`, `benchmark/sweep.py`, `benchmark/make_report.py` — profiling, sweep and report tools
+- `TODO.md` — optimization roadmap and guardrails
 - `results/practice.json` — raw three-trial T4 measurements
 - `report.pdf` — experimental analysis
