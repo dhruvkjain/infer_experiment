@@ -44,6 +44,23 @@ class StaticKVCache:
         c[0, slot, :, pos:end, :] = k
         c[1, slot, :, pos:end, :] = v
 
+    def write_all(
+        self,
+        layer: int,
+        b_idx: torch.Tensor,
+        q_idx: torch.Tensor,
+        slot_idx: torch.Tensor,
+        pos_idx: torch.Tensor,
+        k: torch.Tensor,
+        v: torch.Tensor,
+    ) -> None:
+        """Scatter all valid [b, n_kv, q_max, head_dim] k/v in one kernel per tensor."""
+        c = self.pool[layer]
+        kb = k[b_idx, :, q_idx, :]
+        vb = v[b_idx, :, q_idx, :]
+        c[0, slot_idx, :, pos_idx, :] = kb
+        c[1, slot_idx, :, pos_idx, :] = vb
+
     def gather(self, layer: int, slots: torch.Tensor, upto: int) -> tuple[torch.Tensor, torch.Tensor]:
         """Return contiguous (K, V) of shape [B, n_kv, upto, head_dim]."""
         kv = self.pool[layer, :, slots, :, :upto, :]

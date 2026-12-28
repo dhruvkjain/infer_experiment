@@ -13,9 +13,16 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done
 - [x] `benchmark/profile_shapes.py` — CUDA-event + host timings of `batch_forward` across decode/prefill/ragged shapes; SDPA backend and `GQA_EXPAND` matrix; optional `torch.profiler` kernel breakdown
 - [x] `benchmark/step_trace.py` — per-step JSONL for a real replay: ms, batch/chunk sizes, queue depth, commits, counters, and per-request TTFT/gaps
 - [x] `benchmark/sweep.py` — `IIPC_*` env-knob grid runner writing `results/sweep.jsonl` without touching `results/practice.json`
-- [ ] Run profiling pass on Colab T4 and record where the ~50–65 ms/step goes (CPU dispatch vs GPU kernels vs attention backend)
+- [x] Run profiling pass on Colab T4 (`results/profile-shapes.json`, `results/step-trace-pressure.json`, `results/sweep.jsonl`)
+  - `host ≈ cuda` (within 0.05 ms): GPU kernels dominate, not Python enqueue
+  - `decode_b8` = 42–44 ms, `prefill_4x128` = 77 ms, `prefill_1x512` = 78 ms; `GQA_EXPAND=1` (explicit `repeat_kv`) is 5–10% faster than `enable_gqa=True` and enables the sm75 `fmha_cutlassF_f16_aligned_32x128_rf_sm75` fused kernel
+  - `torch.profiler` decode_b8: `aten::copy_` 20.8 ms (23%) from ~448 per-job KV writes + `aten::index` 6.8 ms (7.5%); GEMMs 40.9 ms (45%), attention 15.7 ms (17%)
+  - Pressure worst gap 130.7 ms occurs on `(n_decode=7, prefill_tokens=256)` steps: ~44 ms decode forward + ~85 ms prefill forward serialized
+  - `JITTER_MS` sweep (20/40/60/80/120): all exact 1.000 and guard-passing; 20 gives best Pressure gap (97.6 ms), 120 gives best Burst TTFT (1683 ms) but Pressure regresses to 209.9 ms
 
 ## 2. Execution / kernel experiments (ranked)
+- [~] Vectorized KV writes (`IIPC_VEC_WRITE=1`): one scatter kernel per layer instead of ~448 per-job copies; exactness verified vs `VEC_WRITE=0` on ragged/hybrid cases, awaiting T4 A/B
+- [ ] Hybrid single-forward decode+prefill (`IIPC_HYBRID=1`): avoids serializing two full model passes on Pressure steps; awaiting T4 A/B
 - [ ] SDPA backend matrix: `EFFICIENT_ATTENTION` vs `MATH`, `repeat_kv` vs `enable_gqa=True`
 - [ ] Mask-free decode forward (q_len=1): explicit score/bias/softmax/bmm instead of masked SDPA
 - [ ] Length bucketing for prefill packing (reduce `q_max` padding waste)
@@ -23,7 +30,8 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done
 - [ ] Layer-level yielding: interleave decode streams across prefill layers (targets Pressure worst gap)
 
 ## 3. Scheduler / admission sweeps
-- [ ] `IIPC_JITTER_MS` 40 / 60 / 80 / 120, `RESERVE_*`, `BANK_MAX_MS`, `MAX_IDLE_CHUNK`, `PREFILL_PACK`
+- [x] `IIPC_JITTER_MS` 20 / 40 / 60 / 80 / 120 baseline sweep (20 and 60 best; 120 hurts Pressure gap)
+- [ ] `RESERVE_*`, `BANK_MAX_MS`, `MAX_IDLE_CHUNK`, `PREFILL_PACK` sweeps
 - [ ] Admission order: shortest-prompt / shortest-remaining-prefill vs FIFO (watch Burst p95 TTFT and makespan guard)
 - [ ] Keep decode-first scheduling (prefill-first is ruled out: long steady-stream stalls)
 
