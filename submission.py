@@ -77,7 +77,15 @@ class TwoClockEngine:
                 if evicted is None:
                     break
                 self.cache.release(evicted)
-            _, req = self.queue.popleft()
+            if config.ADMIT_ORDER == "shortest":
+                idx = min(
+                    range(len(self.queue)),
+                    key=lambda i: (len(self.queue[i][1]["prompt_ids"]), self.queue[i][0]),
+                )
+                _, req = self.queue[idx]
+                del self.queue[idx]
+            else:
+                _, req = self.queue.popleft()
             slot = self.cache.alloc()
             pref_slot, matched = self.prefix.match(req["prompt_ids"])
             if pref_slot is not None and matched > 0:

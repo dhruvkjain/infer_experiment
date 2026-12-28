@@ -25,7 +25,8 @@ PREFILL_PACK = os.environ.get("IIPC_PREFILL_PACK", "1") == "1"
 PREFIX_REUSE = os.environ.get("IIPC_PREFIX_REUSE", "1") == "1"
 GQA_EXPAND = os.environ.get("IIPC_GQA_EXPAND", "1") == "1"
 HYBRID = os.environ.get("IIPC_HYBRID", "0") == "1"
-VEC_WRITE = os.environ.get("IIPC_VEC_WRITE", "0") == "1"  # scatter K/V in one kernel per layer
+VEC_WRITE = os.environ.get("IIPC_VEC_WRITE", "1") == "1"  # scatter K/V in one kernel per layer
+ADMIT_ORDER = os.environ.get("IIPC_ADMIT_ORDER", "fifo")  # fifo | shortest
 
 RESERVE_INIT_MS = 2.0
 RESERVE_MAX_MS = 12.0

@@ -21,8 +21,8 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done
   - `JITTER_MS` sweep (20/40/60/80/120): all exact 1.000 and guard-passing; 20 gives best Pressure gap (97.6 ms), 120 gives best Burst TTFT (1683 ms) but Pressure regresses to 209.9 ms
 
 ## 2. Execution / kernel experiments (ranked)
-- [~] Vectorized KV writes (`IIPC_VEC_WRITE=1`): one scatter kernel per layer instead of ~448 per-job copies; exactness verified vs `VEC_WRITE=0` on ragged/hybrid cases, awaiting T4 A/B
-- [ ] Hybrid single-forward decode+prefill (`IIPC_HYBRID=1`): avoids serializing two full model passes on Pressure steps; awaiting T4 A/B
+- [x] Vectorized KV writes (`IIPC_VEC_WRITE=1` now default): one scatter kernel per layer instead of ~448 per-job copies; T4 A/B at 3 trials: Burst 1809.6 → 1651.8 ms, Pressure 108.4 → 97.0 ms (JITTER=20), exact 1.000, guards pass
+- [x] Hybrid single-forward decode+prefill (`IIPC_HYBRID=1`) — **ruled out, measured regression**: Burst 1651.8 → 3411.3 ms (2.07×), Pressure 97.0 → 365.0 ms (3.76×) despite fewer forwards (73→56, 101→62), because padding q_len=1 decode rows to q_max=128 inflates QKV/GEMM and attention work 128×
 - [ ] SDPA backend matrix: `EFFICIENT_ATTENTION` vs `MATH`, `repeat_kv` vs `enable_gqa=True`
 - [ ] Mask-free decode forward (q_len=1): explicit score/bias/softmax/bmm instead of masked SDPA
 - [ ] Length bucketing for prefill packing (reduce `q_max` padding waste)
@@ -32,7 +32,7 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done
 ## 3. Scheduler / admission sweeps
 - [x] `IIPC_JITTER_MS` 20 / 40 / 60 / 80 / 120 baseline sweep (20 and 60 best; 120 hurts Pressure gap)
 - [ ] `RESERVE_*`, `BANK_MAX_MS`, `MAX_IDLE_CHUNK`, `PREFILL_PACK` sweeps
-- [ ] Admission order: shortest-prompt / shortest-remaining-prefill vs FIFO (watch Burst p95 TTFT and makespan guard)
+- [~] Admission order (`IIPC_ADMIT_ORDER=fifo|shortest`, implemented): T4 A/B pending
 - [ ] Keep decode-first scheduling (prefill-first is ruled out: long steady-stream stalls)
 
 ## 4. Prefix reuse validation
