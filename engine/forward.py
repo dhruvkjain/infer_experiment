@@ -27,6 +27,7 @@ class Job:
     need_logits: bool = True
 
 
+@torch.inference_mode()
 def batch_forward(
     model,
     cache: StaticKVCache,

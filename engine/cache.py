@@ -80,7 +80,7 @@ class PrefixCache:
     def evict_lru(self) -> int | None:
         if not self.slots:
             return None
-        slot, _ = self.slots.popitem(last=False)
+        slot = next(iter(self.slots))
         self._evict(slot)
         return slot
 
@@ -123,7 +123,7 @@ class PrefixCache:
         if n_blocks == 0:
             return
         dest = None
-        if len(self.slots) >= self.max_slots:
+        if self.max_slots > 0 and len(self.slots) >= self.max_slots and self.slots:
             dest = next(iter(self.slots))
             self._evict(dest)
         elif self.cache.free:

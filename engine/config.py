@@ -13,7 +13,7 @@ import os
 MAX_SEQ = 832          # 768 prompt + 64 output (official envelope)
 PREFIX_BLOCK = 128     # chained block-hash granularity (matches oracle chunk boundary)
 CHUNK_ALIGN = int(os.environ.get("IIPC_CHUNK_ALIGN", "128"))
-PREFIX_SLOTS = int(os.environ.get("IIPC_PREFIX_SLOTS", "4"))  # extra immutable KV slots
+PREFIX_SLOTS = int(os.environ.get("IIPC_PREFIX_SLOTS", "0"))  # extra immutable KV slots (0 saves VRAM)
 PREFIX_MAX_ENTRIES = 512
 
 # Adaptive chunking (Reservoir-style jitter cap, banked slack, quantile reserve).

@@ -45,6 +45,7 @@ class BaselineEngine:
         self.active: OrderedDict[str, dict] = OrderedDict()
         self.queue: list[dict] = []
 
+    @torch.inference_mode()
     def _forward(self, st, ids):
         inp = torch.tensor([ids], dtype=torch.long, device=self.device)
         out = self.model(
