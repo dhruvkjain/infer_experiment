@@ -31,10 +31,12 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done
 
 ## 3. Scheduler / admission sweeps
 - [x] `IIPC_JITTER_MS` 20 / 40 / 60 / 80 / 120 baseline sweep (20 and 60 best; 120 hurts Pressure gap)
+- [ ] `IIPC_CHUNK_ALIGN` 32 / 64 / 128 × `IIPC_YIELD_LAYERS` 0 / 14 sweep (next T4 run)
 - [ ] `RESERVE_*`, `BANK_MAX_MS`, `MAX_IDLE_CHUNK`, `PREFILL_PACK` sweeps
 - [x] Admission order (`IIPC_ADMIT_ORDER=fifo|shortest`) — **ruled out, shortest regresses**: Burst 1713.8 → 1888.1 ms, forwards 74 → 78 at JITTER=20; FIFO stays default (delaying long prompts directly hurts the max-TTFT p95 with 12 requests)
-- [~] Early decode emission (`IIPC_EARLY_EMIT=1` default): emit decode commits right after the decode forward instead of waiting for the step's prefill forward
-- [~] Layer-level yielding (`IIPC_YIELD_LAYERS=0` default, >0 active): staged prefill forward yields mid-layer-stack so a second decode forward/emit can run between the two halves; exactness verified on ragged/hybrid CPU cases and KV pool identical for prefill slots"}
+- [x] Early decode emission (`IIPC_EARLY_EMIT=1` default): neutral alone (Burst 1669.3 → 1726.8 ms, Pressure 111.3 → 113.6 ms), essential for yielding
+- [~] Layer-level yielding (`IIPC_YIELD_LAYERS=0` default, 14 best): staged prefill forward yields mid-layer-stack so a second decode forward/emit runs between the two halves; exactness 1.000 on all 9 T4 configs. With EARLY_EMIT=1, YIELD=14 cuts Pressure gap 113.6 → 71.4–75.7 ms (~1.55×) but regresses Burst TTFT 1726.8 → 1991.7 ms (~15%); step trace confirms worst gap 73.9 ms with 2 decode passes per heavy step. Kept off until alignment sweep shows a better Burst/Pressure tradeoff
+- [~] `IIPC_CHUNK_ALIGN` 32 / 64 / 128: finer prefill chunks reduce jitter miss without adding an extra decode forward; T4 A/B pending (tiny CPU: align=32 cuts Pressure gap 111 → 54 ms but doubles forwards)"}
 - [ ] Keep decode-first scheduling (prefill-first is ruled out: long steady-stream stalls)
 
 ## 4. Prefix reuse validation
