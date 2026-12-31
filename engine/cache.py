@@ -22,19 +22,19 @@ class StaticKVCache:
         self.head_dim = int(getattr(cfg, "head_dim", None) or cfg.hidden_size // cfg.num_attention_heads)
         self.max_seq = max_seq
         self.max_slots = max_slots
-        self.pool = torch.empty(
+        # Zeroed, not empty: ragged batches gather past a row's own length, and a
+        # NaN/Inf left in reused memory survives the attention mask (0 * NaN).
+        self.pool = torch.zeros(
             (self.n_layers, 2, max_slots, self.n_kv, max_seq, self.head_dim),
             dtype=dtype,
             device=device,
         )
         self.free: list[int] = list(range(max_slots))
-        self.lengths: list[int] = [0] * max_slots
 
     def alloc(self) -> int:
         return self.free.pop()
 
     def release(self, slot: int) -> None:
-        self.lengths[slot] = 0
         self.free.append(slot)
 
     def write(self, layer: int, slot: int, pos: int, k: torch.Tensor, v: torch.Tensor) -> None:
@@ -66,95 +66,90 @@ class StaticKVCache:
         kv = self.pool[layer, :, slots, :, :upto, :]
         return kv[0], kv[1]
 
-    def copy_slots(self, dst: int, src: int, length: int) -> None:
-        self.pool[:, :, dst, :, :length, :].copy_(self.pool[:, :, src, :, :length, :])
-        self.lengths[dst] = length
+    def copy_slots(self, dst: int, src: int, start: int, end: int) -> None:
+        self.pool[:, :, dst, :, start:end].copy_(self.pool[:, :, src, :, start:end])
 
 
 class PrefixCache:
-    """Immutable prefix slots indexed by chained 64-token block hashes.
+    """Reuse prompt KV computed earlier in this replay, straight from the slot that holds it.
 
-    A key is (parent_key, tuple(block_token_ids)). KV for a cached block only
-    depends on the exact preceding tokens and their absolute positions, so
-    copying it into a fresh slot preserves exact causal attention.
+    Each full 128-token prompt block gets an id that stands for the block and all
+    tokens before it, so equal ids mean equal KV at equal positions. `owners[id]`
+    lists the slots holding that block. A block can be reused as soon as its chunk
+    has run, also while its request is still active, because decoding only appends
+    after the prompt. Slots of finished requests stay readable until they are needed.
+
+    A finished prompt gets an id of its own together with its first token, so an
+    exact repeat needs no forward at all.
     """
 
     def __init__(self, cache: StaticKVCache, enabled: bool = True):
         self.cache = cache
         self.enabled = enabled
         self.block = config.PREFIX_BLOCK
-        self.max_slots = config.PREFIX_SLOTS
-        self.entries: dict[tuple, tuple[int, int]] = {}
-        self.slots: OrderedDict[int, None] = OrderedDict()
-        self.blocks_registered = 0
+        self.ids: dict[tuple, int] = {}
+        self.owners: dict[int, set[int]] = {}
+        self.held: dict[int, set[int]] = {}  # slot -> ids it holds
+        self.first_token: dict[int, int] = {}
+        self.idle: OrderedDict[int, None] = OrderedDict()  # finished slots, oldest first
         self.block_hits = 0
         self.tokens_reused = 0
 
-    def _evict(self, slot: int) -> None:
-        self.entries = {k: v for k, v in self.entries.items() if v[0] != slot}
-        self.slots.pop(slot, None)
+    def _id(self, parent: int, tokens: list[int], whole: bool) -> int:
+        return self.ids.setdefault((parent, whole, tuple(tokens)), len(self.ids))
 
-    def evict_lru(self) -> int | None:
-        if not self.slots:
-            return None
-        slot = next(iter(self.slots))
-        self._evict(slot)
+    def identify(self, prompt: list[int]) -> tuple[list[int], int]:
+        """Return the ids of the prompt's full blocks and of the whole prompt."""
+        if not self.enabled:
+            return [], -1
+        blocks: list[int] = []
+        parent = -1
+        for end in range(self.block, len(prompt) + 1, self.block):
+            parent = self._id(parent, prompt[end - self.block : end], False)
+            blocks.append(parent)
+        return blocks, self._id(parent, prompt[len(blocks) * self.block :], True)
+
+    def find(self, blocks: list[int], whole: int, length: int) -> tuple[int | None, int]:
+        """Return (slot, tokens) for the longest usable prefix of a prompt.
+
+        The result is the whole prompt, or stops at a chunk boundary with at least
+        one token left, so that the last chunk keeps its shape and gives the logits.
+        """
+        if self.owners.get(whole):
+            slot, matched = next(iter(self.owners[whole])), length
+        else:
+            slot, n = None, 0
+            for n, block in enumerate(blocks[: (length - 1) // self.block], 1):
+                if not self.owners.get(block):
+                    n -= 1
+                    break
+                slot = next(iter(self.owners[block]))
+            matched = n * self.block
+        if slot in self.idle:
+            self.idle.move_to_end(slot)
+        return slot, matched
+
+    def record(self, slot: int, ids: list[int]) -> None:
+        for i in ids:
+            self.owners.setdefault(i, set()).add(slot)
+            self.held.setdefault(slot, set()).add(i)
+
+    def copy(self, src: int, dst: int, start: int, end: int) -> None:
+        self.cache.copy_slots(dst, src, start, end)
+        self.tokens_reused += end - start
+        self.block_hits += (end - start) // self.block
+
+    def take_slot(self) -> int:
+        """A free slot, or else the finished slot that was used longest ago."""
+        if self.cache.free:
+            return self.cache.alloc()
+        slot, _ = self.idle.popitem(last=False)
+        for i in self.held.pop(slot, ()):
+            self.owners[i].discard(slot)
         return slot
 
-    def match(self, prompt: list[int]) -> tuple[int | None, int]:
-        """Return (prefix_slot, matched_tokens) for the longest cached chain."""
-        if not self.enabled or len(prompt) < self.block:
-            return None, 0
-        parent = None
-        best_slot = None
-        matched = 0
-        for start in range(0, len(prompt) - self.block + 1, self.block):
-            key = (parent, tuple(prompt[start : start + self.block]))
-            ent = self.entries.get(key)
-            if ent is None:
-                break
-            best_slot, matched = ent
-            parent = key
-        if best_slot is None:
-            return None, 0
-        # Leave at least one prompt token to forward so the first-token logits
-        # come directly from the model.
-        return best_slot, min(matched, len(prompt) - 1)
-
-    def copy_prefix(self, src_slot: int, dst_slot: int, length: int) -> None:
-        self.cache.copy_slots(dst_slot, src_slot, length)
-        self.tokens_reused += length
-        self.block_hits += length // self.block
-
-    def register(self, src_slot: int, prompt: list[int]) -> None:
-        """Promote prompt KV blocks from a finishing slot into a prefix slot."""
-        if not self.enabled:
-            return
-        n_blocks = min(len(prompt) // self.block, self.cache.max_seq // self.block)
-        if n_blocks == 0:
-            return
-        n_tokens = n_blocks * self.block
-        if n_tokens >= len(prompt):
-            n_tokens = len(prompt) - 1
-            n_blocks = n_tokens // self.block
-        if n_blocks == 0:
-            return
-        dest = None
-        if self.max_slots > 0 and len(self.slots) >= self.max_slots and self.slots:
-            dest = next(iter(self.slots))
-            self._evict(dest)
-        elif self.cache.free:
-            dest = self.cache.free.pop()
-        if dest is None:
-            return
-        self.cache.copy_slots(dest, src_slot, n_tokens)
-        parent = None
-        for b in range(n_blocks):
-            start = b * self.block
-            key = (parent, tuple(prompt[start : start + self.block]))
-            if key not in self.entries:
-                self.entries[key] = (dest, start + self.block)
-                self.blocks_registered += 1
-            parent = key
-        self.slots[dest] = None
-        self.slots.move_to_end(dest)
+    def finish(self, slot: int) -> None:
+        if self.held.get(slot):
+            self.idle[slot] = None
+        else:
+            self.cache.release(slot)

@@ -35,12 +35,14 @@ class TracingEngine:
         self._step = None
         scheduler = self.inner.scheduler
         orig_observe = scheduler.observe
-        observed_decode = [0]
+        # The scheduler only sees the planned decode batch, so count decode
+        # forwards from the engine counter to expose layer-yield extra passes.
+        seen_calls = [0]
 
         def observe(elapsed_ms, forward_ms, decode_ms, prefill_ms, prefill_tokens, n_decode, n_prefill):
-            total_decode = scheduler.decode_batch_sum + n_decode
-            extra_decode = total_decode - observed_decode[0]
-            observed_decode[0] = total_decode
+            decode_calls = self.inner.counters["decode_calls"]
+            decode_passes = decode_calls - seen_calls[0]
+            seen_calls[0] = decode_calls
             orig_observe(elapsed_ms, forward_ms, decode_ms, prefill_ms, prefill_tokens, n_decode, n_prefill)
             rec = dict(self._step)
             rec.update(
@@ -49,7 +51,8 @@ class TracingEngine:
                 decode_ms=decode_ms,
                 prefill_ms=prefill_ms,
                 prefill_tokens=prefill_tokens,
-                n_decode=n_decode + extra_decode,
+                n_decode=n_decode,
+                decode_passes=decode_passes,
                 n_prefill=n_prefill,
                 reserve_ms=scheduler.reserve_ms,
                 bank_ms=scheduler.bank_ms,
@@ -57,7 +60,7 @@ class TracingEngine:
                 per_token_ms=scheduler.per_token_ms,
                 misses=scheduler.misses,
                 cache_free=len(self.inner.cache.free),
-                prefix_slots=len(self.inner.prefix.slots),
+                prefix_slots=len(self.inner.prefix.idle),
                 peak_mib=torch.cuda.max_memory_allocated() / 2**20 if torch.cuda.is_available() else 0.0,
             )
             self.steps.append(rec)

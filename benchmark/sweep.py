@@ -43,7 +43,25 @@ def primary(values, workload):
     return st.median(values["gap"] if workload == "pressure" else values["ttft"])
 
 
-def summarize(path: Path, workloads):
+def tokens_of(trial):
+    return {rid: rec["token_ids"] for rid, rec in trial.items() if isinstance(rec, dict) and "token_ids" in rec}
+
+
+def exactness(data, workload, trials, ref_tokens):
+    """Per-trial exact fractions, or [None] when there is no baseline to compare with.
+
+    practice.py reports 1.0 when a run has no baseline variant, so its own
+    exact_fraction is only meaningful if the baseline ran in the same process.
+    """
+    baseline = data["workloads"][workload].get("baseline")
+    ref = tokens_of(baseline["trials"][0]) if baseline else (ref_tokens or {}).get(workload)
+    if not ref:
+        return [None]
+    got = [tokens_of(t) for t in trials]
+    return [sum(g.get(rid) == toks for rid, toks in ref.items()) / len(ref) for g in got]
+
+
+def summarize(path: Path, workloads, ref_tokens=None):
     data = json.loads(path.read_text(encoding="utf-8"))
     out = {}
     for w in workloads:
@@ -52,7 +70,7 @@ def summarize(path: Path, workloads):
             "ttft": [t["metrics"]["p95_ttft_ms"] for t in trials],
             "makespan": [t["metrics"]["makespan_ms"] for t in trials],
             "gap": [t["metrics"].get("p95_worst_gap_ms", 0.0) for t in trials],
-            "exact": [t["exact_fraction"] for t in trials],
+            "exact": exactness(data, w, trials, ref_tokens),
             "peak": [t["peak_allocated_mib"] for t in trials],
             "forwards": [t["counters"]["forwards"] if t.get("counters") else None for t in trials],
         }
@@ -61,7 +79,7 @@ def summarize(path: Path, workloads):
             "makespan_ms": st.median(vals["makespan"]),
             "p95_worst_gap_ms": st.median(vals["gap"]),
             "primary_ms": primary(vals, w),
-            "exact_min": min(vals["exact"]),
+            "exact_min": None if None in vals["exact"] else min(vals["exact"]),
             "peak_mib": st.median(vals["peak"]),
             "forwards": next((f for f in vals["forwards"] if f is not None), None),
         }
@@ -109,6 +127,10 @@ def main():
     if len(configs) > args.max_configs:
         raise SystemExit(f"{len(configs)} configurations exceeds --max-configs={args.max_configs}")
     ref = baseline_ref(args.reference, args.workloads)
+    ref_tokens = None
+    if ref is not None and not args.tiny:  # the tiny model's weights are random, so stored tokens do not apply
+        ref_data = json.loads(args.reference.read_text(encoding="utf-8"))
+        ref_tokens = {w: tokens_of(ref_data["workloads"][w]["baseline"]["trials"][0]) for w in args.workloads}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     rows = []
 
@@ -149,7 +171,7 @@ def main():
                 row["error"] = (proc.stderr or proc.stdout).strip().splitlines()[-5:]
                 print(f"[{idx+1}/{len(configs)}] {cfg} FAILED: {row['error']}")
             else:
-                summary = summarize(out_path, args.workloads)
+                summary = summarize(out_path, args.workloads, ref_tokens)
                 row["metrics"] = summary
                 guard_ok = True
                 score = 0.0
@@ -170,7 +192,7 @@ def main():
                 print(
                     f"[{idx+1}/{len(configs)}] {cfg} "
                     + " ".join(
-                        f"{w}:prim={summary[w]['primary_ms']:.1f}ms,fw={summary[w]['forwards']},exact={summary[w]['exact_min']:.2f}"
+                        f"{w}:prim={summary[w]['primary_ms']:.1f}ms,fw={summary[w]['forwards']},exact={'unchecked' if summary[w]['exact_min'] is None else format(summary[w]['exact_min'], '.3f')}"
                         for w in args.workloads
                     )
                     + f" score={score:.2f} guard={guard_ok}"

@@ -17,6 +17,7 @@ from transformers.models.qwen2.modeling_qwen2 import apply_rotary_pos_emb
 
 from . import config
 from .cache import StaticKVCache
+from .graphs import exact_forward
 
 
 @dataclass(slots=True)
@@ -41,6 +42,7 @@ def _prepare(model, cache: StaticKVCache, jobs: list[Job]) -> dict:
         and s_max == q_max
     )
     mask = None if use_causal_skip else torch.zeros((b, 1, q_max, s_max), dtype=torch.bool, device=device)
+    write_b = write_q = write_slot = write_pos = None  # only used by the vectorized KV write
     if config.VEC_WRITE:
         flat_ids = [0] * (b * q_max)
         flat_pos = [0] * (b * q_max)
@@ -139,7 +141,7 @@ def _layer_step(model, cache: StaticKVCache, layer_idx: int, layer, state: dict)
     k_all, v_all = cache.gather(layer_idx, slots, s_max)
     # HF expands K/V explicitly whenever a mask is present; with no mask it
     # uses SDPA's enable_gqa. Both expand to the same [B, n_heads, S, D].
-    if mask is not None or config.GQA_EXPAND:
+    if mask is not None or (config.GQA_EXPAND and not config.EXACT):
         k_all = repeat_kv(k_all, n_groups)
         v_all = repeat_kv(v_all, n_groups)
         gqa = False
@@ -176,6 +178,44 @@ def _finish(model, jobs: list[Job], state: dict) -> list[tuple[int, int]]:
 
 
 @torch.inference_mode()
+def exact_logits(model, cache: StaticKVCache, jobs: list[Job]) -> list[torch.Tensor | None]:
+    """Next-token logits per job, bitwise equal to the one-request reference.
+
+    Prompts run one request at a time in the reference's 128-token chunks, and
+    lm_head sees the whole final chunk because its bits also depend on the row
+    count. Prefill jobs must start on a 128-token boundary.
+    """
+    out: list[torch.Tensor | None] = [None] * len(jobs)
+    decode = [i for i, j in enumerate(jobs) if len(j.input_ids) == 1 and j.pos > 0]
+    if decode:
+        logits = exact_forward(model, len(decode), 1).run(cache, [jobs[i] for i in decode])
+        if logits is not None:
+            for i, row in zip(decode, logits.clone()):
+                out[i] = row
+    for i, job in enumerate(jobs):
+        if i in decode:
+            continue
+        n = len(job.input_ids)
+        for start in range(0, n, config.FIXED_CHUNK):
+            ids = job.input_ids[start : start + config.FIXED_CHUNK]
+            wanted = job.need_logits and start + config.FIXED_CHUNK >= n
+            chunk = Job(job.slot, job.pos + start, ids, wanted)
+            if config.GRAPH_TAILS or len(ids) == config.FIXED_CHUNK or (len(ids) == 1 and chunk.pos > 0):
+                logits = exact_forward(model, 1, len(ids)).run(cache, [chunk])
+                if wanted:
+                    out[i] = logits[0].clone()
+                continue
+            # Prompt tails without graphs.
+            state = _prepare(model, cache, [chunk])
+            state["jobs"] = [chunk]
+            for layer_idx, layer in enumerate(model.model.layers):
+                _layer_step(model, cache, layer_idx, layer, state)
+            if wanted:
+                out[i] = model.lm_head(model.model.norm(state["hidden"]))[0, -1]
+    return out
+
+
+@torch.inference_mode()
 def batch_forward(
     model,
     cache: StaticKVCache,
@@ -189,6 +229,13 @@ def batch_forward(
     """
     if not jobs:
         return []
+    if config.EXACT:
+        logits = exact_logits(model, cache, jobs)
+        rows = [i for i, j in enumerate(jobs) if j.need_logits]
+        if not rows:
+            return []
+        picked = torch.argmax(torch.stack([logits[i] for i in rows]), dim=-1).tolist()
+        return [(i, int(tok)) for i, tok in zip(rows, picked)]
     state = _prepare(model, cache, jobs)
     state["jobs"] = jobs
     for layer_idx, layer in enumerate(model.model.layers):
@@ -204,6 +251,9 @@ def batch_forward_staged(model, cache: StaticKVCache, jobs: list[Job], split_lay
     slots, so the interleaved decode forward cannot perturb the prefill's
     hidden state or its cached K/V.
     """
+    if config.EXACT and (len(jobs) != 1 or len(jobs[0].input_ids) > config.FIXED_CHUNK):
+        yield  # several reference chunks: decode first, then run them whole
+        return batch_forward(model, cache, jobs)
     with torch.inference_mode():
         state = _prepare(model, cache, jobs)
         state["jobs"] = jobs
@@ -214,4 +264,8 @@ def batch_forward_staged(model, cache: StaticKVCache, jobs: list[Job], split_lay
         yield
         for layer_idx in range(split, len(layers)):
             _layer_step(model, cache, layer_idx, layers[layer_idx], state)
+        if config.EXACT:
+            if not jobs[0].need_logits:
+                return []
+            return [(0, int(model.lm_head(model.model.norm(state["hidden"]))[0, -1].argmax()))]
         return _finish(model, jobs, state)

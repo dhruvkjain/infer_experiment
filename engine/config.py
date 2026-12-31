@@ -13,16 +13,35 @@ import os
 MAX_SEQ = 832          # 768 prompt + 64 output (official envelope)
 PREFIX_BLOCK = 128     # chained block-hash granularity (matches oracle chunk boundary)
 CHUNK_ALIGN = int(os.environ.get("IIPC_CHUNK_ALIGN", "128"))
-PREFIX_SLOTS = int(os.environ.get("IIPC_PREFIX_SLOTS", "0"))  # extra immutable KV slots (0 saves VRAM)
-PREFIX_MAX_ENTRIES = 512
+PREFIX_SLOTS = int(os.environ.get("IIPC_PREFIX_SLOTS", "8"))  # extra slots that keep finished prompts, ~23 MiB each
 
 # Adaptive chunking (Reservoir-style jitter cap, banked slack, quantile reserve).
 JITTER_MS = float(os.environ.get("IIPC_JITTER_MS", "20.0"))
 MIN_CHUNK = int(os.environ.get("IIPC_MIN_CHUNK", "32"))
 MAX_IDLE_CHUNK = int(os.environ.get("IIPC_MAX_IDLE_CHUNK", "512"))
 FIXED_CHUNK = 128      # ablation: fixed 128-token chunks, single prefill job
-PREFILL_PACK = os.environ.get("IIPC_PREFILL_PACK", "1") == "1"
+# 1 = one step may hold pieces of several prompts. In exact mode every piece is a forward
+# of its own (~25 ms), so two short pieces beside a decode forward stretch the token gap.
+PREFILL_PACK = os.environ.get("IIPC_PREFILL_PACK", "0") == "1"
 PREFIX_REUSE = os.environ.get("IIPC_PREFIX_REUSE", "1") == "1"
+# Reproduce the reference's logits bit for bit: every request gets the same cuBLAS
+# and SDPA calls it would get alone. Slower per decode row, immune to FP16 ties.
+EXACT = os.environ.get("IIPC_EXACT", "1") == "1"
+# Stop admitting new streams to decode once this many run (0 = no cap). Running
+# streams are never paused. Exact decode costs about the same per row at any batch
+# size, so a wider batch finishes nothing sooner and only makes every step longer.
+DECODE_CAP = int(os.environ.get("IIPC_DECODE_CAP", "4"))
+CAP_ALWAYS = os.environ.get("IIPC_CAP_ALWAYS", "1") == "1"  # 0 = cap only while prompts wait
+# Record the fixed-shape parts of exact forwards as CUDA graphs (engine/graphs.py).
+GRAPHS = os.environ.get("IIPC_GRAPHS", "1") == "1"
+GRAPH_TAILS = os.environ.get("IIPC_GRAPH_TAILS", "1") == "1"  # also every last-chunk length, 1-127
+# Add one more 128-token chunk per step once this many prompts are queued (0 = never).
+# It shortens Burst a little, but a Colab VM's CPU slows down for ~2 s in every ~12 s,
+# and a wide step in that window stretches the gap between tokens past 200 ms.
+WIDE_QUEUE = int(os.environ.get("IIPC_WIDE_QUEUE", "0"))
+# Move long-lived objects out of the garbage collector's reach when an engine starts:
+# a full collection over the loaded model takes 220-270 ms and can land inside a gap.
+GC_FREEZE = os.environ.get("IIPC_GC_FREEZE", "1") == "1"
 GQA_EXPAND = os.environ.get("IIPC_GQA_EXPAND", "1") == "1"
 HYBRID = os.environ.get("IIPC_HYBRID", "0") == "1"
 VEC_WRITE = os.environ.get("IIPC_VEC_WRITE", "1") == "1"  # scatter K/V in one kernel per layer

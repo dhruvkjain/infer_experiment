@@ -8,13 +8,16 @@ chunk scheduler replaced by a single fixed 128-token prefill chunk per step.
 
 from __future__ import annotations
 
+import gc
 import time
+import weakref
 from collections import deque
 from typing import TYPE_CHECKING, Callable, Literal, Protocol, TypedDict
 
 from engine import config
 from engine.cache import PrefixCache, StaticKVCache
 from engine.forward import Job, batch_forward, batch_forward_staged
+from engine.graphs import build_all
 from engine.scheduler import Plan, RequestState, Scheduler
 
 if TYPE_CHECKING:
@@ -39,6 +42,24 @@ class Context(Protocol):
     max_active: int
 
 
+_gc_owner: object | None = None
+
+
+def _freeze_gc(engine: object) -> None:
+    """Hide everything loaded so far from the garbage collector until `engine` is gone."""
+    global _gc_owner
+    gc.unfreeze()  # so that cycles left by an earlier engine are still freed
+    gc.collect()
+    gc.freeze()
+    _gc_owner = token = object()
+    weakref.finalize(engine, _unfreeze_gc, token)
+
+
+def _unfreeze_gc(token: object) -> None:
+    if _gc_owner is token:  # a newer engine may have frozen again since
+        gc.unfreeze()
+
+
 class TwoClockEngine:
     def __init__(self, context: Context, variant: Literal["optimized", "ablation"]):
         self.context = context
@@ -46,6 +67,8 @@ class TwoClockEngine:
         self.device = context.device
         self.max_active = int(context.max_active)
         self.variant = variant
+        if config.EXACT:
+            build_all(self.model, self.max_active)
         dtype = next(self.model.parameters()).dtype
         self.cache = StaticKVCache(
             self.model,
@@ -69,14 +92,11 @@ class TwoClockEngine:
             "avg_step_ms": 0.0,
             "jitter_misses": 0,
         }
+        if config.GC_FREEZE:
+            _freeze_gc(self)
 
     def _admit(self) -> None:
         while self.queue and len(self.active) < self.max_active:
-            if not self.cache.free:
-                evicted = self.prefix.evict_lru()
-                if evicted is None:
-                    break
-                self.cache.release(evicted)
             if config.ADMIT_ORDER == "shortest":
                 idx = min(
                     range(len(self.queue)),
@@ -86,20 +106,36 @@ class TwoClockEngine:
                 del self.queue[idx]
             else:
                 _, req = self.queue.popleft()
-            slot = self.cache.alloc()
-            pref_slot, matched = self.prefix.match(req["prompt_ids"])
-            if pref_slot is not None and matched > 0:
-                self.prefix.copy_prefix(pref_slot, slot, matched)
+            blocks, whole = self.prefix.identify(req["prompt_ids"])
+            self.prefix.find(blocks, whole, len(req["prompt_ids"]))  # marks the match as recently used
             self.active[req["request_id"]] = RequestState(
                 request_id=req["request_id"],
                 arrival_ms=float(req["arrival_ms"]),
                 arrival_seq=self._seq,
                 prompt_ids=req["prompt_ids"],
                 output_tokens=int(req["output_tokens"]),
-                slot=slot,
-                kv_len=matched,
+                slot=self.prefix.take_slot(),
+                blocks=blocks,
+                whole=whole,
             )
             self._seq += 1
+
+    def _reuse_prefixes(self, emit: Callable[[str, int], None]) -> None:
+        """Copy prompt KV that another request has computed since the last step."""
+        for rid, st in self.active.items():
+            if st.tokens or not config.PREFIX_REUSE:
+                continue
+            slot, matched = self.prefix.find(st.blocks, st.whole, len(st.prompt_ids))
+            if matched <= st.kv_len:
+                continue
+            self.prefix.copy(slot, st.slot, st.kv_len, matched)
+            st.kv_len = matched
+            self._record_prompt(st)
+            if matched == len(st.prompt_ids):  # an exact repeat, so its first token is known
+                self._emit_commits([(rid, self.prefix.first_token[st.whole])], emit)
+
+    def _record_prompt(self, st: RequestState) -> None:
+        self.prefix.record(st.slot, st.blocks[: st.kv_len // config.PREFIX_BLOCK])
 
     def _apply_result(
         self,
@@ -109,8 +145,10 @@ class TwoClockEngine:
         kind: str,
     ) -> list[tuple[str, int]]:
         for job_idx, job in enumerate(jobs):
-            rid = ids[job_idx]
-            self.active[rid].kv_len += len(job.input_ids)
+            st = self.active[ids[job_idx]]
+            st.kv_len += len(job.input_ids)
+            if not st.tokens:
+                self._record_prompt(st)
         commits: list[tuple[str, int]] = []
         for job_idx, tok in result:
             commits.append((ids[job_idx], tok))
@@ -123,7 +161,11 @@ class TwoClockEngine:
 
     def _emit_commits(self, commits: list[tuple[str, int]], emit: Callable[[str, int], None]) -> None:
         for rid, tok in commits:
-            self.active[rid].tokens.append(tok)
+            st = self.active[rid]
+            if not st.tokens and st.whole >= 0:
+                self.prefix.first_token[st.whole] = tok
+                self.prefix.record(st.slot, [st.whole])
+            st.tokens.append(tok)
             emit(rid, tok)
 
     def _extra_decode(self, emit: Callable[[str, int], None]) -> float:
@@ -131,7 +173,7 @@ class TwoClockEngine:
         jobs: list[Job] = []
         ids: list[str] = []
         for rid, st in self.active.items():
-            if st.phase == "decode" and len(st.tokens) < st.output_tokens:
+            if st.joined and len(st.tokens) < st.output_tokens:
                 jobs.append(Job(st.slot, st.kv_len, [st.tokens[-1]], True))
                 ids.append(rid)
         if not jobs:
@@ -194,22 +236,17 @@ class TwoClockEngine:
         for req in arrivals:
             self.queue.append((self._seq, req))
         self._admit()
+        self._reuse_prefixes(emit)
 
         active = list(self.active.values())
         plan = self.scheduler.plan(active, len(self.queue))
         commits, forward_ms, decode_ms, prefill_ms = self._execute(plan, emit)
 
-        for rid, tok in commits:
-            st = self.active[rid]
-            st.tokens.append(tok)
-            emit(rid, tok)
+        self._emit_commits(commits, emit)
 
         done = [rid for rid, st in self.active.items() if len(st.tokens) >= st.output_tokens]
         for rid in done:
-            st = self.active.pop(rid)
-            if config.PREFIX_REUSE:
-                self.prefix.register(st.slot, st.prompt_ids)
-            self.cache.release(st.slot)
+            self.prefix.finish(self.active.pop(rid).slot)
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         self.scheduler.observe(

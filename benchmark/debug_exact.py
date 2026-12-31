@@ -68,7 +68,7 @@ def test_prefix():
     p = [torch.randint(1, 128, (1,)).item() for _ in range(64)]
     q = p + [torch.randint(1, 128, (1,)).item() for _ in range(32)]
     batch_forward(model, cache, [Job(0, 0, p, True)])
-    cache.copy_slots(1, 0, 64)
+    cache.copy_slots(1, 0, 0, 64)
     res = batch_forward(model, cache, [Job(1, 64, q[64:], True)])
     out = model(input_ids=torch.tensor([q]), use_cache=True)
     print("prefix:", res, "hf:", int(torch.argmax(out.logits[0, -1])))

@@ -2,10 +2,10 @@
 
 Optimized variant follows Reservoir's jitter-cap idea: a running stream may
 stall at most ~JITTER_MS between commits. Each step first advances all decoding
-requests in one batched forward, then spends the remaining jitter budget on
-FCFS prefill chunks (packing several short prefills into one forward). Banked
-slack keeps long-run throughput high, and a small quantile reserve absorbs
-forward-time variance.
+requests in one batched forward, then spends the remaining jitter budget on a
+prefill chunk of the oldest waiting prompt (of several prompts only with
+PREFILL_PACK=1, or while nothing decodes). Banked slack keeps long-run
+throughput high, and a small quantile reserve absorbs forward-time variance.
 
 Ablation variant keeps the same batched decode and cache machinery but replaces
 adaptive chunking with a single fixed 128-token prefill chunk per step.
@@ -29,6 +29,9 @@ class RequestState:
     slot: int
     kv_len: int = 0
     tokens: list[int] = field(default_factory=list)
+    joined: bool = False  # admitted to the decode batch; never revoked
+    blocks: list[int] = field(default_factory=list)  # PrefixCache ids of the full prompt blocks
+    whole: int = -1  # PrefixCache id of the whole prompt
 
     @property
     def phase(self) -> str:
@@ -66,9 +69,13 @@ class Scheduler:
         ids: list[str] = []
         used = 0
         align = config.CHUNK_ALIGN
+        running: set[int] = set()  # blocks computed in this step, reusable in the next one
         for r in requests:
             if used >= budget_tokens:
                 break
+            start = r.kv_len // config.PREFIX_BLOCK
+            if r.whole in running or not running.isdisjoint(r.blocks[start : start + 1]):
+                continue
             remaining = len(r.prompt_ids) - r.kv_len
             if remaining <= 0:
                 continue
@@ -89,11 +96,21 @@ class Scheduler:
             )
             ids.append(r.request_id)
             used += take
+            running.update(r.blocks[start : end // config.PREFIX_BLOCK])
+            if r.whole >= 0 and end == len(r.prompt_ids):
+                running.add(r.whole)
         return jobs, ids
 
     def plan(self, active: list[RequestState], queued: int) -> Plan:
         decode_reqs = [r for r in active if r.phase == "decode" and len(r.tokens) < r.output_tokens]
         prefill_reqs = [r for r in active if r.phase == "prefill"]
+        capped = config.DECODE_CAP > 0 and self.variant != "ablation" and (prefill_reqs or queued or config.CAP_ALWAYS)
+        running = sum(r.joined for r in decode_reqs)
+        for r in decode_reqs:  # admission order, so the oldest waiting stream joins first
+            if not r.joined and (not capped or running < config.DECODE_CAP):
+                r.joined = True
+                running += 1
+        decode_reqs = [r for r in decode_reqs if r.joined]
         decode_jobs = [Job(r.slot, r.kv_len, [r.tokens[-1]], True) for r in decode_reqs]
 
         dec_ids = [r.request_id for r in decode_reqs]
@@ -120,7 +137,7 @@ class Scheduler:
         chunk = min(chunk, config.MAX_IDLE_CHUNK)
         # FCFS tilt: when newcomers are queued behind streams, spend banked
         # slack on prefill without removing the cap.
-        if queued >= 4:
+        if config.WIDE_QUEUE > 0 and queued >= config.WIDE_QUEUE:
             chunk = min(config.MAX_IDLE_CHUNK, chunk + align)
         pool = prefill_reqs if config.PREFILL_PACK else prefill_reqs[:1]
         jobs, pref_ids = self._build_jobs(pool, chunk)
