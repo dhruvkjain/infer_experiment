@@ -3,3 +3,10 @@ __pycache__/
 /results/profile-*.json
 /results/step-trace*.json
 /results/sweep*.jsonl
+
+# Large profiler captures and local archives (summaries/logs remain tracked)
+*.ncu-rep
+*.nsys-rep
+*.sqlite
+/results/profile/*-trace.json
+/profile-and-public.zip

@@ -1,0 +1,96 @@
+py-spy> Sampling process 200 times a second. Press Control-C to exit.
+
+py-spy> 1.00s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.35s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.84s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.87s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.76s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.05s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.16s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.38s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.39s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.39s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.26s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.25s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.33s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.30s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.43s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.51s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.64s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.76s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.64s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.48s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.71s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.82s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 3.00s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 3.03s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.83s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.58s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.40s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.21s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.90s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.60s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.47s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.49s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.30s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.00s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.15s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.45s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.81s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.00s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.82s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.46s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.30s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.40s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.47s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.70s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.86s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.04s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.17s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.43s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.53s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.76s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 3.00s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 3.28s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 3.50s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 3.27s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 3.06s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.65s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.33s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.61s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.08s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.00s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.00s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.27s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.43s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+burst-optimized {"p95_ttft_ms": 4982.784305, "makespan_ms": 10848.238681}
+py-spy> 1.50s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.52s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+
+py-spy> Stopped sampling because process exited
+py-spy> Wrote flamegraph data to 'results/profile/flame-burst.svg'. Samples: 25309 Errors: 0
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<04:58,  1.13it/s]
+Loading weights:  19%|█▊        | 63/338 [00:01<00:03, 82.45it/s]
+Loading weights:  27%|██▋       | 90/338 [00:01<00:03, 80.59it/s]
+Loading weights:  32%|███▏      | 108/338 [00:01<00:02, 88.28it/s]
+Loading weights:  37%|███▋      | 124/338 [00:01<00:02, 85.32it/s]
+Loading weights:  41%|████      | 137/338 [00:01<00:02, 80.48it/s]
+Loading weights:  44%|████▍     | 149/338 [00:02<00:02, 81.50it/s]
+Loading weights:  48%|████▊     | 161/338 [00:02<00:02, 84.75it/s]
+Loading weights:  51%|█████     | 173/338 [00:02<00:01, 86.51it/s]
+Loading weights:  55%|█████▍    | 185/338 [00:02<00:01, 81.51it/s]
+Loading weights:  58%|█████▊    | 197/338 [00:02<00:01, 87.59it/s]
+Loading weights:  62%|██████▏   | 209/338 [00:02<00:01, 82.52it/s]
+Loading weights:  65%|██████▌   | 221/338 [00:02<00:01, 81.06it/s]
+Loading weights:  69%|██████▉   | 233/338 [00:03<00:01, 86.60it/s]
+Loading weights:  72%|███████▏  | 244/338 [00:03<00:01, 91.97it/s]
+Loading weights:  75%|███████▌  | 255/338 [00:03<00:00, 83.26it/s]
+Loading weights:  78%|███████▊  | 264/338 [00:03<00:00, 78.87it/s]
+Loading weights:  83%|████████▎ | 279/338 [00:03<00:00, 87.88it/s]
+Loading weights:  86%|████████▌ | 291/338 [00:03<00:00, 90.09it/s]
+Loading weights:  90%|████████▉ | 303/338 [00:03<00:00, 92.14it/s]
+Loading weights:  93%|█████████▎| 315/338 [00:03<00:00, 88.82it/s]
+Loading weights:  97%|█████████▋| 327/338 [00:04<00:00, 92.82it/s]
+Loading weights: 100%|██████████| 338/338 [00:04<00:00, 81.25it/s]

@@ -1,0 +1,2 @@
+cached_scaled sweep: 4155 of 4155 lengths/seeds bit-identical to SDPA
+ALL CHECKS PASSED on cuda (torch.float16, 3 layers)

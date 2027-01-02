@@ -1,0 +1,100 @@
+
+== pressure-optimized-cached1: 3 uninstrumented replays (ms)  config={'DECODE_CACHED_SCALED': True, 'EXACT': True, 'GRAPHS': True, 'GRAPH_TAILS': True, 'DECODE_CAP': 4, 'CAP_ALWAYS': True, 'JITTER_MS': 20.0, 'MIN_CHUNK': 32, 'PREFILL_PACK': False, 'PREFIX_REUSE': True, 'EARLY_EMIT': True, 'WIDE_QUEUE': 0, 'GQA_EXPAND': True, 'VEC_WRITE': True}
+p95_ttft_ms            median    5395.3   min    5338.5   max    5496.5
+makespan_ms            median    6579.7   min    6515.3   max    6705.9
+p95_worst_gap_ms       median     101.7   min      99.8   max     105.3
+instrumented makespan 6947 ms, overhead +5.6%, tokens identical to clean run: True
+
+== pressure-optimized-cached1: phases, by host self time (step time 6942 ms)
+self = time not spent in a phase nested inside it; fwd.* self = input fill, K/V store, kv32 mirror write, and (for DECODE_CACHED_SCALED=1) decode attention kernels
+phase                                   calls   self ms  share  stream self  p50 ms  p95 ms
+batch_forward (self: argmax+sync)         129    3386.6  48.8%         28.0   65.73   87.11
+fwd.decode b=4                             70    2160.7  31.1%        486.2   31.47   45.41
+fwd.prefill q=128                          48     535.2   7.7%        129.0   13.84   31.80
+fwd.decode b=3                              6     209.1   3.0%         45.3   39.39   45.20
+attention (eager SDPA)                   1308     193.3   2.8%        162.2    0.10    0.37
+fwd.decode b=1                              6      82.6   1.2%         18.8   14.81   18.42
+fwd.decode b=2                              2      56.2   0.8%         12.5   29.70   36.82
+exact_logits (self: job split, clone)     129      26.7   0.4%         11.2   22.47   45.44
+execute                                    85      26.7   0.4%         12.1   77.60  125.54
+step (self: bookkeeping)                   85      23.4   0.3%         10.6   78.08  126.13
+emit_commits                              169      13.4   0.2%         10.3    0.08    0.24
+graph: embed + layer 0 attn prep          132       8.7   0.1%         45.9    0.06    0.10
+graph: layer 0 mlp + layer 1 attn prep    132       8.2   0.1%        188.7    0.06    0.09
+graph: layer 5 mlp + layer 6 attn prep    132       7.5   0.1%        188.5    0.05    0.08
+graph: layer 7 mlp + layer 8 attn prep    132       7.4   0.1%        188.4    0.05    0.09
+graph: layer 23 mlp + layer 24 attn prep    132       7.4   0.1%        185.3    0.05    0.08
+graph: layer 4 mlp + layer 5 attn prep    132       7.4   0.1%        188.6    0.05    0.08
+graph: layer 24 mlp + layer 25 attn prep    132       7.4   0.1%        185.6    0.05    0.08
+graph: layer 12 mlp + layer 13 attn prep    132       7.4   0.1%        187.1    0.05    0.09
+graph: layer 6 mlp + layer 7 attn prep    132       7.4   0.1%        188.2    0.05    0.08
+graph: layer 2 mlp + layer 3 attn prep    132       7.4   0.1%        187.8    0.05    0.08
+graph: layer 13 mlp + layer 14 attn prep    132       7.3   0.1%        187.2    0.05    0.08
+graph: layer 25 mlp + layer 26 attn prep    132       7.3   0.1%        185.4    0.05    0.08
+graph: layer 17 mlp + layer 18 attn prep    132       7.3   0.1%        186.4    0.05    0.08
+graph: layer 1 mlp + layer 2 attn prep    132       7.3   0.1%        187.2    0.05    0.07
+graph: layer 14 mlp + layer 15 attn prep    132       7.3   0.1%        187.1    0.05    0.08
+graph: layer 21 mlp + layer 22 attn prep    132       7.3   0.1%        185.3    0.05    0.08
+graph: layer 11 mlp + layer 12 attn prep    132       7.3   0.1%        187.2    0.05    0.08
+graph: layer 18 mlp + layer 19 attn prep    132       7.2   0.1%        185.9    0.05    0.08
+graph: layer 20 mlp + layer 21 attn prep    132       7.2   0.1%        185.5    0.05    0.07
+graph: layer 22 mlp + layer 23 attn prep    132       7.2   0.1%        185.2    0.05    0.07
+graph: layer 16 mlp + layer 17 attn prep    132       7.2   0.1%        186.7    0.05    0.08
+graph: layer 3 mlp + layer 4 attn prep    132       7.2   0.1%        188.1    0.05    0.08
+graph: layer 10 mlp + layer 11 attn prep    132       7.2   0.1%        187.5    0.05    0.08
+graph: layer 19 mlp + layer 20 attn prep    132       7.2   0.1%        185.4    0.05    0.07
+graph: layer 8 mlp + layer 9 attn prep    132       7.2   0.1%        188.3    0.05    0.07
+graph: layer 15 mlp + layer 16 attn prep    132       7.2   0.1%        187.0    0.05    0.07
+graph: layer 26 mlp + layer 27 attn prep    132       7.1   0.1%        185.3    0.05    0.08
+graph: layer 9 mlp + layer 10 attn prep    132       7.1   0.1%        187.9    0.05    0.07
+reuse_prefixes                             85       4.8   0.1%          1.7    0.04    0.18
+graph: last layer mlp + lm_head            96       4.1   0.1%        904.5    0.04    0.06
+apply_result                              129       3.5   0.0%          3.5    0.01    0.08
+plan                                       85       2.2   0.0%          1.9    0.03    0.05
+emit (driver callback)                    320       1.9   0.0%          7.0    0.00    0.01
+admit                                      85       1.9   0.0%          1.9    0.00    0.01
+observe                                    85       1.1   0.0%          1.5    0.01    0.02
+kv.copy_slots                               4       0.6   0.0%          2.0    0.15    0.26
+prefix.find                               124       0.6   0.0%          0.9    0.00    0.01
+prefix.record                              64       0.4   0.0%          0.6    0.01    0.01
+prefix.copy                                 4       0.3   0.0%          0.0    0.22    0.38
+prefix.identify                            12       0.3   0.0%          0.4    0.02    0.06
+prefix.finish                              12       0.0   0.0%          0.2    0.00    0.01
+prefix.take_slot                           12       0.0   0.0%          0.2    0.00    0.01
+
+== pressure-optimized-cached1: whole forward latency, including attention and graph children
+Compare 'decode (all b)' mean stream ms and host p50 ms across DECODE_CACHED_SCALED=0/1
+forward                   calls  host p50  host mean  host p95  stream p50  stream mean  stream tot
+decode (all b)               84     30.69      31.53     45.27       65.70        62.00      5208.3
+fwd.decode b=1                6     14.81      15.36     18.42       20.54        20.89       125.4
+fwd.decode b=2                2     29.70      29.70     36.82       40.13        40.13        80.3
+fwd.decode b=3                6     39.39      36.74     45.20       52.63        52.59       315.5
+fwd.decode b=4               70     31.47      32.53     45.41       67.30        66.96      4687.2
+prefill (all q)              48     13.84      16.63     31.80       33.67        34.22      1642.6
+fwd.prefill q=128            48     13.84      16.63     31.80       33.67        34.22      1642.6
+
+== pressure-optimized-cached1: step latency by kind
+step kind                   count   p50 ms   p95 ms   max ms  total ms
+decode 4 + prefill             37     98.1    128.4    129.5      3712
+decode 4 only                  33     68.9     74.0     74.1      2298
+decode 3 + prefill              6     86.5    105.3    105.3       521
+prefill only                    1    141.0    141.0    141.0       141
+decode 1 only                   6     21.4     23.4     23.4       131
+decode 2 + prefill              1     95.7     95.7     95.7        96
+decode 2 only                   1     43.4     43.4     43.4        43
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<05:12,  1.08it/s]
+Loading weights:  22%|██▏       | 75/338 [00:01<00:02, 98.93it/s]
+Loading weights:  34%|███▍      | 116/338 [00:01<00:01, 120.49it/s]
+Loading weights:  43%|████▎     | 146/338 [00:01<00:01, 132.88it/s]
+Loading weights:  51%|█████     | 171/338 [00:01<00:01, 136.88it/s]
+Loading weights:  57%|█████▋    | 193/338 [00:01<00:00, 145.67it/s]
+Loading weights:  63%|██████▎   | 214/338 [00:01<00:00, 145.47it/s]
+Loading weights:  69%|██████▉   | 233/338 [00:02<00:00, 140.14it/s]
+Loading weights:  75%|███████▌  | 255/338 [00:02<00:00, 155.52it/s]
+Loading weights:  81%|████████  | 273/338 [00:02<00:00, 159.80it/s]
+Loading weights:  86%|████████▌ | 291/338 [00:02<00:00, 160.68it/s]
+Loading weights:  91%|█████████▏| 309/338 [00:02<00:00, 147.14it/s]
+Loading weights:  97%|█████████▋| 327/338 [00:02<00:00, 154.32it/s]
+Loading weights: 100%|██████████| 338/338 [00:02<00:00, 127.49it/s]

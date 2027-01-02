@@ -1,0 +1,128 @@
+burst-optimized {"p95_ttft_ms": 2638.05983, "makespan_ms": 5723.722894}
+Collecting data...
+Generating '/tmp/nsys-report-0a22.qdstrm'
+
+[1/1] [0%                          ] nsys-burst.nsys-rep
+[1/1] [0%                          ] nsys-burst.nsys-rep
+[1/1] [==20%                       ] nsys-burst.nsys-rep
+[1/1] [=16%                        ] nsys-burst.nsys-rep
+[1/1] [14%                         ] nsys-burst.nsys-rep
+[1/1] [12%                         ] nsys-burst.nsys-rep
+[1/1] [====25%                     ] nsys-burst.nsys-rep
+[1/1] [===22%                      ] nsys-burst.nsys-rep
+[1/1] [==20%                       ] nsys-burst.nsys-rep
+[1/1] [==18%                       ] nsys-burst.nsys-rep
+[1/1] [=16%                        ] nsys-burst.nsys-rep
+[1/1] [=15%                        ] nsys-burst.nsys-rep
+[1/1] [14%                         ] nsys-burst.nsys-rep
+[1/1] [13%                         ] nsys-burst.nsys-rep
+[1/1] [12%                         ] nsys-burst.nsys-rep
+[1/1] [11%                         ] nsys-burst.nsys-rep
+[1/1] [10%                         ] nsys-burst.nsys-rep
+[1/1] [9%                          ] nsys-burst.nsys-rep
+[1/1] [8%                          ] nsys-burst.nsys-rep
+[1/1] [7%                          ] nsys-burst.nsys-rep
+[1/1] [6%                          ] nsys-burst.nsys-rep
+[1/1] [5%                          ] nsys-burst.nsys-rep
+[1/1] [5%                          ] nsys-burst.nsys-rep
+[1/1] [6%                          ] nsys-burst.nsys-rep
+[1/1] [7%                          ] nsys-burst.nsys-rep
+[1/1] [8%                          ] nsys-burst.nsys-rep
+[1/1] [9%                          ] nsys-burst.nsys-rep
+[1/1] [10%                         ] nsys-burst.nsys-rep
+[1/1] [11%                         ] nsys-burst.nsys-rep
+[1/1] [12%                         ] nsys-burst.nsys-rep
+[1/1] [13%                         ] nsys-burst.nsys-rep
+[1/1] [14%                         ] nsys-burst.nsys-rep
+[1/1] [=15%                        ] nsys-burst.nsys-rep
+[1/1] [=16%                        ] nsys-burst.nsys-rep
+[1/1] [=17%                        ] nsys-burst.nsys-rep
+[1/1] [==18%                       ] nsys-burst.nsys-rep
+[1/1] [==19%                       ] nsys-burst.nsys-rep
+[1/1] [==20%                       ] nsys-burst.nsys-rep
+[1/1] [==21%                       ] nsys-burst.nsys-rep
+[1/1] [===22%                      ] nsys-burst.nsys-rep
+[1/1] [===23%                      ] nsys-burst.nsys-rep
+[1/1] [===24%                      ] nsys-burst.nsys-rep
+[1/1] [====25%                     ] nsys-burst.nsys-rep
+[1/1] [====26%                     ] nsys-burst.nsys-rep
+[1/1] [====27%                     ] nsys-burst.nsys-rep
+[1/1] [====28%                     ] nsys-burst.nsys-rep
+[1/1] [=====29%                    ] nsys-burst.nsys-rep
+[1/1] [=====30%                    ] nsys-burst.nsys-rep
+[1/1] [=====31%                    ] nsys-burst.nsys-rep
+[1/1] [=====32%                    ] nsys-burst.nsys-rep
+[1/1] [======33%                   ] nsys-burst.nsys-rep
+[1/1] [======34%                   ] nsys-burst.nsys-rep
+[1/1] [======35%                   ] nsys-burst.nsys-rep
+[1/1] [=======36%                  ] nsys-burst.nsys-rep
+[1/1] [=======37%                  ] nsys-burst.nsys-rep
+[1/1] [=======38%                  ] nsys-burst.nsys-rep
+[1/1] [=======39%                  ] nsys-burst.nsys-rep
+[1/1] [========40%                 ] nsys-burst.nsys-rep
+[1/1] [========41%                 ] nsys-burst.nsys-rep
+[1/1] [========42%                 ] nsys-burst.nsys-rep
+[1/1] [=========43%                ] nsys-burst.nsys-rep
+[1/1] [=========44%                ] nsys-burst.nsys-rep
+[1/1] [=========45%                ] nsys-burst.nsys-rep
+[1/1] [=========46%                ] nsys-burst.nsys-rep
+[1/1] [==========47%               ] nsys-burst.nsys-rep
+[1/1] [==========48%               ] nsys-burst.nsys-rep
+[1/1] [==========49%               ] nsys-burst.nsys-rep
+[1/1] [===========50%              ] nsys-burst.nsys-rep
+[1/1] [===========51%              ] nsys-burst.nsys-rep
+[1/1] [===========52%              ] nsys-burst.nsys-rep
+[1/1] [===========53%              ] nsys-burst.nsys-rep
+[1/1] [============54%             ] nsys-burst.nsys-rep
+[1/1] [============55%             ] nsys-burst.nsys-rep
+[1/1] [============56%             ] nsys-burst.nsys-rep
+[1/1] [============57%             ] nsys-burst.nsys-rep
+[1/1] [=============58%            ] nsys-burst.nsys-rep
+[1/1] [=============59%            ] nsys-burst.nsys-rep
+[1/1] [=============60%            ] nsys-burst.nsys-rep
+[1/1] [==============61%           ] nsys-burst.nsys-rep
+[1/1] [==============62%           ] nsys-burst.nsys-rep
+[1/1] [==============63%           ] nsys-burst.nsys-rep
+[1/1] [==============64%           ] nsys-burst.nsys-rep
+[1/1] [===============65%          ] nsys-burst.nsys-rep
+[1/1] [===============66%          ] nsys-burst.nsys-rep
+[1/1] [===============67%          ] nsys-burst.nsys-rep
+[1/1] [================68%         ] nsys-burst.nsys-rep
+[1/1] [================69%         ] nsys-burst.nsys-rep
+[1/1] [================70%         ] nsys-burst.nsys-rep
+[1/1] [================71%         ] nsys-burst.nsys-rep
+[1/1] [=================72%        ] nsys-burst.nsys-rep
+[1/1] [=================73%        ] nsys-burst.nsys-rep
+[1/1] [=================74%        ] nsys-burst.nsys-rep
+[1/1] [==================75%       ] nsys-burst.nsys-rep
+[1/1] [==================76%       ] nsys-burst.nsys-rep
+[1/1] [==================77%       ] nsys-burst.nsys-rep
+[1/1] [==================78%       ] nsys-burst.nsys-rep
+[1/1] [===================79%      ] nsys-burst.nsys-rep
+[1/1] [===================80%      ] nsys-burst.nsys-rep
+[1/1] [===================81%      ] nsys-burst.nsys-rep
+[1/1] [===================82%      ] nsys-burst.nsys-rep
+[1/1] [====================83%     ] nsys-burst.nsys-rep
+[1/1] [====================84%     ] nsys-burst.nsys-rep
+[1/1] [====================85%     ] nsys-burst.nsys-rep
+[1/1] [=====================86%    ] nsys-burst.nsys-rep
+[1/1] [========================100%] nsys-burst.nsys-rep
+[1/1] [========================100%] nsys-burst.nsys-rep
+Generated:
+	/content/infer_experiment/results/profile/nsys-burst.nsys-rep
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<03:58,  1.41it/s]
+Loading weights:  22%|██▏       | 75/338 [00:00<00:02, 123.90it/s]
+Loading weights:  34%|███▍      | 116/338 [00:01<00:01, 136.60it/s]
+Loading weights:  43%|████▎     | 146/338 [00:01<00:01, 153.76it/s]
+Loading weights:  51%|█████     | 172/338 [00:01<00:01, 144.97it/s]
+Loading weights:  57%|█████▋    | 194/338 [00:01<00:00, 158.53it/s]
+Loading weights:  64%|██████▍   | 216/338 [00:01<00:00, 156.82it/s]
+Loading weights:  70%|██████▉   | 236/338 [00:01<00:00, 152.75it/s]
+Loading weights:  75%|███████▌  | 255/338 [00:01<00:00, 159.60it/s]
+Loading weights:  81%|████████  | 273/338 [00:02<00:00, 162.39it/s]
+Loading weights:  86%|████████▌ | 291/338 [00:02<00:00, 166.24it/s]
+Loading weights:  91%|█████████▏| 309/338 [00:02<00:00, 159.07it/s]
+Loading weights:  97%|█████████▋| 327/338 [00:02<00:00, 155.01it/s]
+Loading weights: 100%|██████████| 338/338 [00:02<00:00, 140.82it/s]

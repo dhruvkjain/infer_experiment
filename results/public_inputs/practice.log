@@ -1,0 +1,39 @@
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<03:57,  1.42it/s]
+Loading weights:  22%|██▏       | 75/338 [00:00<00:02, 121.94it/s]
+Loading weights:  33%|███▎      | 112/338 [00:01<00:01, 134.04it/s]
+Loading weights:  41%|████▏     | 140/338 [00:01<00:01, 136.85it/s]
+Loading weights:  48%|████▊     | 163/338 [00:01<00:01, 139.25it/s]
+Loading weights:  54%|█████▍    | 183/338 [00:01<00:01, 150.08it/s]
+Loading weights:  60%|██████    | 203/338 [00:01<00:00, 156.60it/s]
+Loading weights:  66%|██████▌   | 222/338 [00:01<00:00, 139.80it/s]
+Loading weights:  72%|███████▏  | 243/338 [00:01<00:00, 150.65it/s]
+Loading weights:  77%|███████▋  | 261/338 [00:02<00:00, 152.86it/s]
+Loading weights:  83%|████████▎ | 279/338 [00:02<00:00, 157.23it/s]
+Loading weights:  88%|████████▊ | 296/338 [00:02<00:00, 145.69it/s]
+Loading weights:  93%|█████████▎| 315/338 [00:02<00:00, 151.33it/s]
+Loading weights:  98%|█████████▊| 331/338 [00:02<00:00, 147.45it/s]
+Loading weights: 100%|██████████| 338/338 [00:02<00:00, 134.76it/s]
+device=cuda torch=2.12.0+cu126 dtype=torch.float16
+gpu= Tesla T4
+Qwen canary OK: [16, 13, 220, 16]
+burst    baseline  trial 0: exact=1.000 p95_ttft=8461.6ms makespan=12033.0ms peak=3216.3MiB 
+burst    baseline  trial 1: exact=1.000 p95_ttft=8687.4ms makespan=12095.0ms peak=3216.3MiB 
+burst    baseline  trial 2: exact=1.000 p95_ttft=8727.1ms makespan=12242.3ms peak=3216.3MiB 
+burst    optimized trial 0: exact=1.000 p95_ttft=2227.9ms makespan=5061.8ms peak=7836.6MiB counters={'forwards': 97, 'prefix_tokens_reused': 768, 'avg_chunk_tokens': 39.896103896103895, 'avg_step_ms': 65.7000503636352, 'jitter_misses': 75, 'reserve_ms': 11.920000000000002, 'bank_ms': 1.177489500169031, 'base_ms': 45.478483924503635, 'per_token_ms': 0.017035304920110777}
+burst    optimized trial 1: exact=1.000 p95_ttft=2246.4ms makespan=5078.8ms peak=7836.6MiB counters={'forwards': 97, 'prefix_tokens_reused': 768, 'avg_chunk_tokens': 39.896103896103895, 'avg_step_ms': 65.92009455845108, 'jitter_misses': 75, 'reserve_ms': 11.920000000000002, 'bank_ms': 1.4548180002020672, 'base_ms': 45.23233357893082, 'per_token_ms': 0.017688975224220988}
+burst    optimized trial 2: exact=1.000 p95_ttft=2241.2ms makespan=5079.7ms peak=7836.6MiB counters={'forwards': 97, 'prefix_tokens_reused': 768, 'avg_chunk_tokens': 39.896103896103895, 'avg_step_ms': 65.9349925324684, 'jitter_misses': 75, 'reserve_ms': 11.920000000000002, 'bank_ms': 1.398940999952174, 'base_ms': 45.37174032756047, 'per_token_ms': 0.016812982345399855}
+burst    ablation  trial 0: exact=1.000 p95_ttft=3336.1ms makespan=5012.6ms peak=7836.3MiB counters={'forwards': 81, 'prefix_tokens_reused': 768, 'avg_chunk_tokens': 128.0, 'avg_step_ms': 86.38572367243765, 'jitter_misses': 55, 'reserve_ms': 11.880000000000003, 'bank_ms': 2.116968999898745, 'base_ms': 50.157392504667726, 'per_token_ms': 0.011542954138451132}
+burst    ablation  trial 1: exact=1.000 p95_ttft=3312.9ms makespan=4995.5ms peak=7836.3MiB counters={'forwards': 81, 'prefix_tokens_reused': 768, 'avg_chunk_tokens': 128.0, 'avg_step_ms': 86.09293350004604, 'jitter_misses': 55, 'reserve_ms': 11.880000000000003, 'bank_ms': 1.928914999580229, 'base_ms': 50.25613570814775, 'per_token_ms': 0.01145297108474001}
+burst    ablation  trial 2: exact=1.000 p95_ttft=3339.0ms makespan=5033.1ms peak=7836.3MiB counters={'forwards': 81, 'prefix_tokens_reused': 768, 'avg_chunk_tokens': 128.0, 'avg_step_ms': 86.73667013794454, 'jitter_misses': 55, 'reserve_ms': 11.880000000000003, 'bank_ms': 2.114233999946009, 'base_ms': 50.6061328125231, 'per_token_ms': 0.011592881313822894}
+pressure baseline  trial 0: exact=1.000 p95_ttft=12688.9ms makespan=14124.6ms p95_worst_gap=421.4ms peak=3229.8MiB 
+pressure baseline  trial 1: exact=1.000 p95_ttft=12623.9ms makespan=14038.3ms p95_worst_gap=486.0ms peak=3229.8MiB 
+pressure baseline  trial 2: exact=1.000 p95_ttft=12445.1ms makespan=13855.0ms p95_worst_gap=421.0ms peak=3229.8MiB 
+pressure optimized trial 0: exact=1.000 p95_ttft=5261.5ms makespan=6432.1ms p95_worst_gap=97.5ms peak=7837.2MiB counters={'forwards': 129, 'prefix_tokens_reused': 512, 'avg_chunk_tokens': 72.28235294117647, 'avg_step_ms': 75.63191467059048, 'jitter_misses': 82, 'reserve_ms': 11.920000000000002, 'bank_ms': 0.483956500165732, 'base_ms': 44.03420735274285, 'per_token_ms': 0.0017951951086415847}
+pressure optimized trial 1: exact=1.000 p95_ttft=5245.9ms makespan=6412.4ms p95_worst_gap=97.2ms peak=7837.2MiB counters={'forwards': 129, 'prefix_tokens_reused': 512, 'avg_chunk_tokens': 72.28235294117647, 'avg_step_ms': 75.40343159999954, 'jitter_misses': 80, 'reserve_ms': 11.800000000000004, 'bank_ms': 1.038932499841394, 'base_ms': 44.176289228692546, 'per_token_ms': 0.0017989205417770395}
+pressure optimized trial 2: exact=1.000 p95_ttft=5277.5ms makespan=6445.2ms p95_worst_gap=97.3ms peak=7837.2MiB counters={'forwards': 129, 'prefix_tokens_reused': 512, 'avg_chunk_tokens': 72.28235294117647, 'avg_step_ms': 75.78699914114195, 'jitter_misses': 82, 'reserve_ms': 11.880000000000003, 'bank_ms': 0.5246270002589881, 'base_ms': 43.990826689455695, 'per_token_ms': 0.0017958237739326005}
+pressure ablation  trial 0: exact=1.000 p95_ttft=5439.7ms makespan=6375.1ms p95_worst_gap=146.9ms peak=7836.3MiB counters={'forwards': 110, 'prefix_tokens_reused': 512, 'avg_chunk_tokens': 128.0, 'avg_step_ms': 101.15572226981934, 'jitter_misses': 57, 'reserve_ms': 11.760000000000005, 'bank_ms': 0.8070234999286185, 'base_ms': 49.14843983127209, 'per_token_ms': 0.0018936412608450387}
+pressure ablation  trial 1: exact=1.000 p95_ttft=5460.9ms makespan=6399.8ms p95_worst_gap=147.2ms peak=7836.3MiB counters={'forwards': 110, 'prefix_tokens_reused': 512, 'avg_chunk_tokens': 128.0, 'avg_step_ms': 101.5463675555313, 'jitter_misses': 58, 'reserve_ms': 11.800000000000004, 'bank_ms': 0.8225834999848303, 'base_ms': 49.22173964917015, 'per_token_ms': 0.0018938094398794378}
+pressure ablation  trial 2: exact=1.000 p95_ttft=5475.5ms makespan=6419.1ms p95_worst_gap=147.2ms peak=7836.3MiB counters={'forwards': 110, 'prefix_tokens_reused': 512, 'avg_chunk_tokens': 128.0, 'avg_step_ms': 101.85388442860564, 'jitter_misses': 58, 'reserve_ms': 11.800000000000004, 'bank_ms': 0.6936094999218767, 'base_ms': 49.40188873793745, 'per_token_ms': 0.0019088364411266588}
+Wrote /content/infer_experiment/results/public_inputs/practice.json

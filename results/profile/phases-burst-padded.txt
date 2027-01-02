@@ -1,0 +1,76 @@
+
+== burst-optimized: 3 uninstrumented replays (ms)  config={'DECODE_CACHED_SCALED': True, 'EXACT': False, 'GRAPHS': True, 'GRAPH_TAILS': True, 'DECODE_CAP': 0, 'CAP_ALWAYS': True, 'JITTER_MS': 20.0, 'MIN_CHUNK': 32, 'PREFILL_PACK': False, 'PREFIX_REUSE': True, 'EARLY_EMIT': True, 'WIDE_QUEUE': 0, 'GQA_EXPAND': True, 'VEC_WRITE': True}
+p95_ttft_ms            median    1959.3   min    1863.4   max    2388.0
+makespan_ms            median    3103.2   min    3025.4   max    3920.3
+instrumented makespan 3619 ms, overhead +16.6%, tokens identical to clean run: True
+
+== burst-optimized: phases, by host self time (step time 3616 ms)
+self = time not spent in a phase nested inside it; fwd.* self = input fill, K/V store, kv32 mirror write, and (for DECODE_CACHED_SCALED=1) decode attention kernels
+phase                                   calls   self ms  share  stream self  p50 ms  p95 ms
+padded_layer_step                        2100    2525.3  69.8%       2702.6    1.42    1.74
+kv.write_all                             2100     560.4  15.5%        643.7    0.26    0.35
+padded_finish                              75     237.9   6.6%        150.0    2.35    2.82
+batch_forward (self: argmax+sync)          75     186.7   5.2%         13.3   46.26   54.67
+padded_prepare                             75      63.1   1.7%         65.0    0.79    1.35
+step (self: bookkeeping)                   55      13.2   0.4%          8.9   48.32  104.67
+emit_commits                              111      10.6   0.3%          7.7    0.08    0.29
+execute                                    55       8.9   0.2%          5.7   47.84  104.26
+reuse_prefixes                             55       2.7   0.1%          2.2    0.00    0.27
+apply_result                               75       1.7   0.0%          2.1    0.01    0.06
+admit                                      55       1.6   0.0%          1.9    0.00    0.16
+emit (driver callback)                    288       1.2   0.0%          5.2    0.00    0.01
+plan                                       55       1.1   0.0%          1.9    0.02    0.04
+observe                                    55       0.6   0.0%          1.4    0.01    0.01
+kv.copy_slots                               3       0.4   0.0%          2.7    0.12    0.12
+prefix.find                                84       0.3   0.0%          1.4    0.00    0.01
+prefix.identify                            12       0.3   0.0%          0.5    0.02    0.04
+prefix.record                              37       0.2   0.0%          0.5    0.01    0.01
+prefix.copy                                 3       0.2   0.0%          0.1    0.17    0.21
+prefix.finish                              12       0.1   0.0%          0.2    0.00    0.01
+prefix.take_slot                           12       0.0   0.0%          0.2    0.00    0.00
+
+== burst-optimized: whole forward latency, including attention and graph children
+Compare 'decode (all b)' mean stream ms and host p50 ms across DECODE_CACHED_SCALED=0/1
+forward                   calls  host p50  host mean  host p95  stream p50  stream mean  stream tot
+
+== burst-optimized: step latency by kind
+step kind                   count   p50 ms   p95 ms   max ms  total ms
+decode 7 + prefill              6     91.9    106.5    106.5       564
+decode 8 only                  11     46.9     52.5     52.5       526
+decode 5 + prefill              4     93.4    104.7    104.7       380
+decode 2 + prefill              4     93.1     95.9     95.9       373
+decode 4 only                   5     48.0     55.5     55.5       242
+decode 6 + prefill              2     97.1    100.0    100.0       194
+decode 5 only                   4     47.5     48.3     48.3       189
+decode 3 + prefill              2     93.4     94.9     94.9       187
+decode 7 only                   4     46.7     46.9     46.9       186
+decode 2 only                   3     46.9     48.0     48.0       140
+decode 1 only                   3     43.3     47.5     47.5       134
+prefill only                    1    127.7    127.7    127.7       128
+decode 4 + prefill              1     96.8     96.8     96.8        97
+decode 3 only                   2     47.3     49.7     49.7        95
+decode 1 + prefill              1     91.3     91.3     91.3        91
+decode 6 only                   2     45.3     45.6     45.6        91
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<03:56,  1.42it/s]
+Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 103.14it/s]
+Loading weights:  28%|██▊       | 93/338 [00:00<00:01, 128.74it/s]
+Loading weights:  35%|███▍      | 118/338 [00:01<00:01, 133.70it/s]
+Loading weights:  41%|████      | 139/338 [00:01<00:01, 125.89it/s]
+Loading weights:  46%|████▋     | 157/338 [00:01<00:01, 134.18it/s]
+Loading weights:  52%|█████▏    | 175/338 [00:01<00:01, 114.23it/s]
+Loading weights:  56%|█████▌    | 190/338 [00:01<00:01, 109.09it/s]
+Loading weights:  60%|██████    | 203/338 [00:01<00:01, 108.03it/s]
+Loading weights:  64%|██████▎   | 215/338 [00:02<00:01, 98.58it/s] 
+Loading weights:  67%|██████▋   | 226/338 [00:02<00:01, 97.79it/s]
+Loading weights:  70%|███████   | 237/338 [00:02<00:01, 89.23it/s]
+Loading weights:  73%|███████▎  | 247/338 [00:02<00:01, 88.63it/s]
+Loading weights:  76%|███████▌  | 257/338 [00:02<00:00, 82.35it/s]
+Loading weights:  80%|███████▉  | 269/338 [00:02<00:00, 86.70it/s]
+Loading weights:  83%|████████▎ | 281/338 [00:02<00:00, 88.14it/s]
+Loading weights:  87%|████████▋ | 293/338 [00:02<00:00, 94.74it/s]
+Loading weights:  90%|█████████ | 305/338 [00:03<00:00, 96.65it/s]
+Loading weights:  94%|█████████▍| 317/338 [00:03<00:00, 89.22it/s]
+Loading weights:  97%|█████████▋| 329/338 [00:03<00:00, 89.27it/s]
+Loading weights: 100%|██████████| 338/338 [00:03<00:00, 99.36it/s]

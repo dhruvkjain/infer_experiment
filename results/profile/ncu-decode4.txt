@@ -1,0 +1,18 @@
+150 kernel launches, 3.19 ms of kernel time
+kernel                                                        count  share   SM %  DRAM %
+nst __half>, cublasGemvTensorStridedBatched<__half>, float>>     22  64.3%   62.2    81.1
+const float>, cublasGemvTensorStridedBatched<float>, float>>     16   7.9%   21.1    38.7
+Ops<float, float, float, float>, unsigned int, float, 4, 4>>     12   4.1%    0.2     1.5
+, c10::Half, c10::Half, binary_internal::MulFunctor<float>>>     11   3.0%    0.9     1.4
+med>::softmax_warp_forward<float, float, float, 9, 0, 0, 32>      8   2.6%    0.8     1.3
+ at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda      8   2.4%    0.9     1.6
+ectorized_elementwise_kernel<4, at::float16_copy_kernel_cuda     13   2.0%    0.2     1.1
+ void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda      8   2.0%    1.1     0.9
+dCopy<at::<unnamed>::OpaqueType<2>, unsigned int, 4, 64, 64>      4   1.1%   11.3     0.7
+dex_kernel<void at::index_put_kernel_impl<at::OpaqueType<2>>      2   1.1%    0.6     0.9
+t::<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>      6   1.1%    0.2     0.6
+dex_kernel<void at::index_put_kernel_impl<at::OpaqueType<4>>      2   1.1%    3.8     1.9
+el<4, at::CUDAFunctor_add<c10::Half>, std::array<char *, 3>>      6   1.1%    0.3     1.5
+<128, 4, void at::gpu_kernel_impl_nocast<at::neg_kernel_cuda      4   1.1%    0.3     0.9
+or<float, float, float, binary_internal::MulFunctor<float>>>      5   1.0%    1.1     1.5
+SM % and DRAM % are shares of peak throughput, weighted by kernel time.

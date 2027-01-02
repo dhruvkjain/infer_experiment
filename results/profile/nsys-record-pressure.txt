@@ -1,0 +1,130 @@
+pressure-optimized {"p95_ttft_ms": 5581.749935, "makespan_ms": 6995.463877, "p95_worst_gap_ms": 127.37287800000001}
+Collecting data...
+Generating '/tmp/nsys-report-227a.qdstrm'
+
+[1/1] [0%                          ] nsys-pressure.nsys-rep
+[1/1] [0%                          ] nsys-pressure.nsys-rep
+[1/1] [0%                          ] nsys-pressure.nsys-rep
+[1/1] [====25%                     ] nsys-pressure.nsys-rep
+[1/1] [==20%                       ] nsys-pressure.nsys-rep
+[1/1] [=16%                        ] nsys-pressure.nsys-rep
+[1/1] [14%                         ] nsys-pressure.nsys-rep
+[1/1] [12%                         ] nsys-pressure.nsys-rep
+[1/1] [====25%                     ] nsys-pressure.nsys-rep
+[1/1] [===22%                      ] nsys-pressure.nsys-rep
+[1/1] [==20%                       ] nsys-pressure.nsys-rep
+[1/1] [==18%                       ] nsys-pressure.nsys-rep
+[1/1] [=16%                        ] nsys-pressure.nsys-rep
+[1/1] [=15%                        ] nsys-pressure.nsys-rep
+[1/1] [14%                         ] nsys-pressure.nsys-rep
+[1/1] [13%                         ] nsys-pressure.nsys-rep
+[1/1] [12%                         ] nsys-pressure.nsys-rep
+[1/1] [11%                         ] nsys-pressure.nsys-rep
+[1/1] [10%                         ] nsys-pressure.nsys-rep
+[1/1] [9%                          ] nsys-pressure.nsys-rep
+[1/1] [8%                          ] nsys-pressure.nsys-rep
+[1/1] [7%                          ] nsys-pressure.nsys-rep
+[1/1] [6%                          ] nsys-pressure.nsys-rep
+[1/1] [5%                          ] nsys-pressure.nsys-rep
+[1/1] [5%                          ] nsys-pressure.nsys-rep
+[1/1] [6%                          ] nsys-pressure.nsys-rep
+[1/1] [7%                          ] nsys-pressure.nsys-rep
+[1/1] [8%                          ] nsys-pressure.nsys-rep
+[1/1] [9%                          ] nsys-pressure.nsys-rep
+[1/1] [10%                         ] nsys-pressure.nsys-rep
+[1/1] [11%                         ] nsys-pressure.nsys-rep
+[1/1] [12%                         ] nsys-pressure.nsys-rep
+[1/1] [13%                         ] nsys-pressure.nsys-rep
+[1/1] [14%                         ] nsys-pressure.nsys-rep
+[1/1] [=15%                        ] nsys-pressure.nsys-rep
+[1/1] [=16%                        ] nsys-pressure.nsys-rep
+[1/1] [=17%                        ] nsys-pressure.nsys-rep
+[1/1] [==18%                       ] nsys-pressure.nsys-rep
+[1/1] [==19%                       ] nsys-pressure.nsys-rep
+[1/1] [==20%                       ] nsys-pressure.nsys-rep
+[1/1] [==21%                       ] nsys-pressure.nsys-rep
+[1/1] [===22%                      ] nsys-pressure.nsys-rep
+[1/1] [===23%                      ] nsys-pressure.nsys-rep
+[1/1] [===24%                      ] nsys-pressure.nsys-rep
+[1/1] [====25%                     ] nsys-pressure.nsys-rep
+[1/1] [====26%                     ] nsys-pressure.nsys-rep
+[1/1] [====27%                     ] nsys-pressure.nsys-rep
+[1/1] [====28%                     ] nsys-pressure.nsys-rep
+[1/1] [=====29%                    ] nsys-pressure.nsys-rep
+[1/1] [=====30%                    ] nsys-pressure.nsys-rep
+[1/1] [=====31%                    ] nsys-pressure.nsys-rep
+[1/1] [=====32%                    ] nsys-pressure.nsys-rep
+[1/1] [======33%                   ] nsys-pressure.nsys-rep
+[1/1] [======34%                   ] nsys-pressure.nsys-rep
+[1/1] [======35%                   ] nsys-pressure.nsys-rep
+[1/1] [=======36%                  ] nsys-pressure.nsys-rep
+[1/1] [=======37%                  ] nsys-pressure.nsys-rep
+[1/1] [=======38%                  ] nsys-pressure.nsys-rep
+[1/1] [=======39%                  ] nsys-pressure.nsys-rep
+[1/1] [========40%                 ] nsys-pressure.nsys-rep
+[1/1] [========41%                 ] nsys-pressure.nsys-rep
+[1/1] [========42%                 ] nsys-pressure.nsys-rep
+[1/1] [=========43%                ] nsys-pressure.nsys-rep
+[1/1] [=========44%                ] nsys-pressure.nsys-rep
+[1/1] [=========45%                ] nsys-pressure.nsys-rep
+[1/1] [=========46%                ] nsys-pressure.nsys-rep
+[1/1] [==========47%               ] nsys-pressure.nsys-rep
+[1/1] [==========48%               ] nsys-pressure.nsys-rep
+[1/1] [==========49%               ] nsys-pressure.nsys-rep
+[1/1] [===========50%              ] nsys-pressure.nsys-rep
+[1/1] [===========51%              ] nsys-pressure.nsys-rep
+[1/1] [===========52%              ] nsys-pressure.nsys-rep
+[1/1] [===========53%              ] nsys-pressure.nsys-rep
+[1/1] [============54%             ] nsys-pressure.nsys-rep
+[1/1] [============55%             ] nsys-pressure.nsys-rep
+[1/1] [============56%             ] nsys-pressure.nsys-rep
+[1/1] [============57%             ] nsys-pressure.nsys-rep
+[1/1] [=============58%            ] nsys-pressure.nsys-rep
+[1/1] [=============59%            ] nsys-pressure.nsys-rep
+[1/1] [=============60%            ] nsys-pressure.nsys-rep
+[1/1] [==============61%           ] nsys-pressure.nsys-rep
+[1/1] [==============62%           ] nsys-pressure.nsys-rep
+[1/1] [==============63%           ] nsys-pressure.nsys-rep
+[1/1] [==============64%           ] nsys-pressure.nsys-rep
+[1/1] [===============65%          ] nsys-pressure.nsys-rep
+[1/1] [===============66%          ] nsys-pressure.nsys-rep
+[1/1] [===============67%          ] nsys-pressure.nsys-rep
+[1/1] [================68%         ] nsys-pressure.nsys-rep
+[1/1] [================69%         ] nsys-pressure.nsys-rep
+[1/1] [================70%         ] nsys-pressure.nsys-rep
+[1/1] [================71%         ] nsys-pressure.nsys-rep
+[1/1] [=================72%        ] nsys-pressure.nsys-rep
+[1/1] [=================73%        ] nsys-pressure.nsys-rep
+[1/1] [=================74%        ] nsys-pressure.nsys-rep
+[1/1] [==================75%       ] nsys-pressure.nsys-rep
+[1/1] [==================76%       ] nsys-pressure.nsys-rep
+[1/1] [==================77%       ] nsys-pressure.nsys-rep
+[1/1] [==================78%       ] nsys-pressure.nsys-rep
+[1/1] [===================79%      ] nsys-pressure.nsys-rep
+[1/1] [===================80%      ] nsys-pressure.nsys-rep
+[1/1] [===================81%      ] nsys-pressure.nsys-rep
+[1/1] [===================82%      ] nsys-pressure.nsys-rep
+[1/1] [====================83%     ] nsys-pressure.nsys-rep
+[1/1] [====================84%     ] nsys-pressure.nsys-rep
+[1/1] [====================85%     ] nsys-pressure.nsys-rep
+[1/1] [========================100%] nsys-pressure.nsys-rep
+[1/1] [========================100%] nsys-pressure.nsys-rep
+Generated:
+	/content/infer_experiment/results/profile/nsys-pressure.nsys-rep
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<03:37,  1.55it/s]
+Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 115.58it/s]
+Loading weights:  30%|██▉       | 101/338 [00:00<00:01, 136.69it/s]
+Loading weights:  38%|███▊      | 129/338 [00:01<00:01, 144.44it/s]
+Loading weights:  45%|████▍     | 152/338 [00:01<00:01, 148.86it/s]
+Loading weights:  51%|█████     | 173/338 [00:01<00:01, 148.44it/s]
+Loading weights:  58%|█████▊    | 195/338 [00:01<00:00, 162.07it/s]
+Loading weights:  64%|██████▎   | 215/338 [00:01<00:00, 168.92it/s]
+Loading weights:  70%|██████▉   | 235/338 [00:01<00:00, 158.75it/s]
+Loading weights:  75%|███████▌  | 255/338 [00:01<00:00, 167.56it/s]
+Loading weights:  81%|████████  | 274/338 [00:01<00:00, 162.85it/s]
+Loading weights:  86%|████████▋ | 292/338 [00:02<00:00, 153.07it/s]
+Loading weights:  91%|█████████▏| 309/338 [00:02<00:00, 156.35it/s]
+Loading weights:  97%|█████████▋| 327/338 [00:02<00:00, 159.52it/s]
+Loading weights: 100%|██████████| 338/338 [00:02<00:00, 141.97it/s]

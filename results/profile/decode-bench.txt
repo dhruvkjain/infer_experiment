@@ -1,0 +1,37 @@
+decode-bench: device=cuda dtype=torch.float16 kv32_allocated=True positions=[128, 256, 512, 768] batch_sizes=[1, 2, 4, 8] rounds=5 iters=30
+pos= 128 (attend 129) b=1 cached run 18.62 batch 18.72 ms | sdpa run 19.55 batch 19.66 ms | speedup run 1.05x batch 1.05x | bit_equal=True
+pos= 128 (attend 129) b=2 cached run 34.78 batch 34.66 ms | sdpa run 36.69 batch 36.70 ms | speedup run 1.06x batch 1.06x | bit_equal=True
+pos= 128 (attend 129) b=4 cached run 65.15 batch 64.29 ms | sdpa run 68.18 batch 68.07 ms | speedup run 1.05x batch 1.06x | bit_equal=True
+pos= 128 (attend 129) b=8 cached run 141.01 batch 141.88 ms | sdpa run 132.92 batch 133.75 ms | speedup run 0.94x batch 0.94x | bit_equal=True
+pos= 256 (attend 257) b=1 cached run 18.88 batch 18.93 ms | sdpa run 20.09 batch 20.19 ms | speedup run 1.06x batch 1.07x | bit_equal=True
+pos= 256 (attend 257) b=2 cached run 34.60 batch 34.65 ms | sdpa run 37.04 batch 37.27 ms | speedup run 1.07x batch 1.08x | bit_equal=True
+pos= 256 (attend 257) b=4 cached run 64.46 batch 64.19 ms | sdpa run 69.97 batch 69.99 ms | speedup run 1.09x batch 1.09x | bit_equal=True
+pos= 256 (attend 257) b=8 cached run 141.73 batch 142.12 ms | sdpa run 137.13 batch 137.60 ms | speedup run 0.97x batch 0.97x | bit_equal=True
+pos= 512 (attend 513) b=1 cached run 19.18 batch 19.30 ms | sdpa run 21.38 batch 21.47 ms | speedup run 1.11x batch 1.11x | bit_equal=True
+pos= 512 (attend 513) b=2 cached run 35.34 batch 35.54 ms | sdpa run 39.90 batch 40.25 ms | speedup run 1.13x batch 1.13x | bit_equal=True
+pos= 512 (attend 513) b=4 cached run 65.75 batch 65.61 ms | sdpa run 75.72 batch 75.70 ms | speedup run 1.15x batch 1.15x | bit_equal=True
+pos= 512 (attend 513) b=8 cached run 142.42 batch 141.67 ms | sdpa run 147.87 batch 147.59 ms | speedup run 1.04x batch 1.04x | bit_equal=True
+pos= 768 (attend 769) b=1 cached run 19.70 batch 19.79 ms | sdpa run 22.97 batch 23.10 ms | speedup run 1.17x batch 1.17x | bit_equal=True
+pos= 768 (attend 769) b=2 cached run 36.15 batch 36.29 ms | sdpa run 42.93 batch 42.90 ms | speedup run 1.19x batch 1.18x | bit_equal=True
+pos= 768 (attend 769) b=4 cached run 67.40 batch 67.13 ms | sdpa run 81.02 batch 80.95 ms | speedup run 1.20x batch 1.21x | bit_equal=True
+pos= 768 (attend 769) b=8 cached run 145.17 batch 143.93 ms | sdpa run 160.72 batch 162.04 ms | speedup run 1.11x batch 1.13x | bit_equal=True
+prefill q=128 pos=  0: stream 35.77 ms, wall 35.78 ms
+prefill q=128 pos=256: stream 33.82 ms, wall 33.84 ms
+prefill q=128 pos=512: stream 34.82 ms, wall 34.84 ms
+Wrote results/profile/decode-bench.json
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/338 [00:00<03:55,  1.43it/s]
+Loading weights:  22%|██▏       | 75/338 [00:00<00:02, 124.03it/s]
+Loading weights:  34%|███▎      | 114/338 [00:01<00:01, 127.78it/s]
+Loading weights:  42%|████▏     | 141/338 [00:01<00:01, 141.01it/s]
+Loading weights:  49%|████▉     | 165/338 [00:01<00:01, 147.50it/s]
+Loading weights:  55%|█████▌    | 187/338 [00:01<00:01, 147.21it/s]
+Loading weights:  62%|██████▏   | 208/338 [00:01<00:00, 159.28it/s]
+Loading weights:  67%|██████▋   | 228/338 [00:01<00:00, 168.22it/s]
+Loading weights:  73%|███████▎  | 248/338 [00:01<00:00, 158.43it/s]
+Loading weights:  79%|███████▊  | 266/338 [00:01<00:00, 163.30it/s]
+Loading weights:  84%|████████▍ | 284/338 [00:02<00:00, 150.20it/s]
+Loading weights:  90%|████████▉ | 303/338 [00:02<00:00, 158.25it/s]
+Loading weights:  95%|█████████▍| 320/338 [00:02<00:00, 154.29it/s]
+Loading weights: 100%|██████████| 338/338 [00:02<00:00, 139.29it/s]
