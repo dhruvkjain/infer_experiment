@@ -3,10 +3,16 @@
 Layout: [layers, 2 (k/v), slots, kv_heads, max_seq, head_dim] FP16, allocated
 once per engine. Slots are never compacted. A gathered [B, kv_heads, L, D]
 slice has the same strides as a Transformers DynamicCache concatenation.
+
+When DECODE_CACHED_SCALED is on for FP16 GQA, a second FP32 pool `kv32` keeps the
+same layout with `n_heads` instead of `n_kv` slots on the head axis: V cast to
+FP32 and repeated per query head, K likewise and pre-multiplied by sqrt(scale).
+Every write to `pool` (and slot copy) updates `kv32` in the same step.
 """
 
 from __future__ import annotations
 
+import math
 from collections import OrderedDict
 
 import torch
@@ -18,7 +24,9 @@ class StaticKVCache:
     def __init__(self, model, max_slots: int, max_seq: int, device, dtype):
         cfg = model.config
         self.n_layers = int(cfg.num_hidden_layers)
+        self.n_heads = int(cfg.num_attention_heads)
         self.n_kv = int(cfg.num_key_value_heads)
+        self.groups = self.n_heads // self.n_kv
         self.head_dim = int(getattr(cfg, "head_dim", None) or cfg.hidden_size // cfg.num_attention_heads)
         self.max_seq = max_seq
         self.max_slots = max_slots
@@ -29,6 +37,17 @@ class StaticKVCache:
             dtype=dtype,
             device=device,
         )
+        self.kv32 = None
+        self.k_factor = 1.0
+        if config.DECODE_CACHED_SCALED and dtype == torch.float16 and self.groups > 1:
+            attn0 = model.model.layers[0].self_attn
+            scaling = float(getattr(attn0, "scaling", self.head_dim**-0.5))
+            self.k_factor = math.sqrt(scaling)
+            self.kv32 = torch.zeros(
+                (self.n_layers, 2, max_slots, self.n_heads, max_seq, self.head_dim),
+                dtype=torch.float32,
+                device=device,
+            )
         self.free: list[int] = list(range(max_slots))
 
     def alloc(self) -> int:
@@ -43,6 +62,15 @@ class StaticKVCache:
         end = pos + k.shape[1]
         c[0, slot, :, pos:end, :] = k
         c[1, slot, :, pos:end, :] = v
+        if self.kv32 is not None:
+            d = self.kv32[layer]
+            q_len = k.shape[1]
+            for part, kv in ((0, k), (1, v)):
+                dst = d[part, slot, :, pos:end, :]
+                dst.view(self.n_kv, self.groups, q_len, self.head_dim).copy_(
+                    kv.unsqueeze(1).expand(self.n_kv, self.groups, q_len, self.head_dim)
+                )
+            d[0, slot, :, pos:end, :].mul_(self.k_factor)
 
     def write_all(
         self,
@@ -60,6 +88,10 @@ class StaticKVCache:
         vb = v[b_idx, :, q_idx, :]
         c[0, slot_idx, :, pos_idx, :] = kb
         c[1, slot_idx, :, pos_idx, :] = vb
+        if self.kv32 is not None:
+            d = self.kv32[layer]
+            d[0, slot_idx, :, pos_idx, :] = kb.float().repeat_interleave(self.groups, dim=1).mul_(self.k_factor)
+            d[1, slot_idx, :, pos_idx, :] = vb.float().repeat_interleave(self.groups, dim=1)
 
     def gather(self, layer: int, slots: torch.Tensor, upto: int) -> tuple[torch.Tensor, torch.Tensor]:
         """Return contiguous (K, V) of shape [B, n_kv, upto, head_dim]."""
@@ -68,6 +100,8 @@ class StaticKVCache:
 
     def copy_slots(self, dst: int, src: int, start: int, end: int) -> None:
         self.pool[:, :, dst, :, start:end].copy_(self.pool[:, :, src, :, start:end])
+        if self.kv32 is not None:
+            self.kv32[:, :, dst, :, start:end].copy_(self.kv32[:, :, src, :, start:end])
 
 
 class PrefixCache:

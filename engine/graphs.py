@@ -17,6 +17,8 @@ prepare layer i + 1. Without CUDA the segments simply run as normal code.
 
 from __future__ import annotations
 
+import math
+
 import torch
 import torch.nn.functional as F
 from transformers.integrations.sdpa_attention import repeat_kv
@@ -72,6 +74,9 @@ class ExactForward:
         weight = model.model.embed_tokens.weight
         dtype, device = weight.dtype, weight.device
         head_dim = int(getattr(cfg, "head_dim", None) or cfg.hidden_size // self.heads)
+        self.dtype = dtype
+        self.head_dim = head_dim
+        self.k_factor = math.sqrt(float(getattr(self.layers[0].self_attn, "scaling", head_dim**-0.5)))
 
         def buf(*shape, dtype=dtype):
             return torch.zeros(shape, dtype=dtype, device=device)
@@ -147,11 +152,18 @@ class ExactForward:
     def run(self, cache, jobs) -> torch.Tensor | None:
         """Advance `jobs` and return their next-token logits [b, vocab], or None if not needed."""
         q, pool = self.q, cache.pool
+        kv32_pool, k_factor = cache.kv32, self.k_factor
         self.inputs.copy_(torch.tensor([[j.input_ids for j in jobs], [list(range(j.pos, j.pos + q)) for j in jobs]]))
         ends = [j.pos + q for j in jobs]
+        # Single-token queries have no mask and run SDPA's FP32 math path on the
+        # T4 (GQA). cached_scaled runs those same FP32 matmuls directly on kv32
+        # (pre-scaled FP32 K, FP32 V, repeated per head), skipping SDPA's casts
+        # and GQA copies; each row keeps its own unpadded length `end`.
+        fast = kv32_pool is not None and q == 1
+        src = kv32_pool if fast else pool
         # keys[r][layer] and values[r][layer] are request r's cached K/V, unpadded.
-        keys = [pool[:, 0, j.slot : j.slot + 1, :, :end].unbind(0) for j, end in zip(jobs, ends)]
-        values = [pool[:, 1, j.slot : j.slot + 1, :, :end].unbind(0) for j, end in zip(jobs, ends)]
+        keys = [src[:, 0, j.slot : j.slot + 1, :, :end].unbind(0) for j, end in zip(jobs, ends)]
+        values = [src[:, 1, j.slot : j.slot + 1, :, :end].unbind(0) for j, end in zip(jobs, ends)]
         if self.b == 1:
             job, new_kv = jobs[0], self.kv[0]
             targets = pool[:, :, job.slot, :, job.pos : ends[0]].unbind(0)
@@ -172,19 +184,39 @@ class ExactForward:
                 targets[i].copy_(new_kv)
             else:
                 pool[i][:, slots, :, pos] = new_kv
+            if kv32_pool is not None:
+                if self.b == 1:
+                    # Cast FP16 -> FP32 and repeat K/V per query head in one copy_,
+                    # then scale K in place: 2 kernels, no temporary tensors.
+                    hd = self.head_dim
+                    dst32 = kv32_pool[i, :, job.slot, :, job.pos : ends[0], :]
+                    dst32.view(2, self.n_kv, groups, q, hd).copy_(
+                        new_kv.unsqueeze(2).expand(2, self.n_kv, groups, q, hd)
+                    )
+                    dst32[0].mul_(k_factor)
+                else:
+                    kv32 = self.kv.float()
+                    kv32[:, 0].mul_(k_factor)
+                    kv32_pool[i][:, slots, :, pos] = kv32.repeat_interleave(groups, dim=2)[:, :, :, 0]
             if i == last and not need_logits:
                 return None  # the last layer's K/V are stored; nothing else is needed
             rows = []
-            for r in range(self.b):
-                k, v = keys[r][i], values[r][i]
-                if mask is not None:
-                    k, v = repeat_kv(k, groups), repeat_kv(v, groups)
-                rows.append(
-                    F.scaled_dot_product_attention(
-                        self.query[r : r + 1], k, v, attn_mask=mask, scale=layer.self_attn.scaling,
-                        is_causal=mask is None and q > 1, enable_gqa=mask is None and groups > 1,
+            if fast:
+                q32 = self.query.float() * k_factor  # one cast+scale for all rows
+                for r in range(self.b):
+                    w = torch.matmul(q32[r : r + 1], keys[r][i].transpose(-2, -1)).softmax(-1)
+                    rows.append(torch.matmul(w, values[r][i]).to(self.dtype))
+            else:
+                for r in range(self.b):
+                    k, v = keys[r][i], values[r][i]
+                    if mask is not None:
+                        k, v = repeat_kv(k, groups), repeat_kv(v, groups)
+                    rows.append(
+                        F.scaled_dot_product_attention(
+                            self.query[r : r + 1], k, v, attn_mask=mask, scale=layer.self_attn.scaling,
+                            is_causal=mask is None and q > 1, enable_gqa=mask is None and groups > 1,
+                        )
                     )
-                )
             if self.b == 1:
                 self.attn_heads.copy_(rows[0])
             else:

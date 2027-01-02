@@ -43,6 +43,10 @@ WIDE_QUEUE = int(os.environ.get("IIPC_WIDE_QUEUE", "0"))
 # a full collection over the loaded model takes 220-270 ms and can land inside a gap.
 GC_FREEZE = os.environ.get("IIPC_GC_FREEZE", "1") == "1"
 GQA_EXPAND = os.environ.get("IIPC_GQA_EXPAND", "1") == "1"
+# Decode (q_len == 1, no mask, GQA) runs SDPA's FP32 math path directly on cached
+# FP32 V and FP32 K pre-scaled by sqrt(scale), both repeated per query head.
+# Same bits as SDPA(enable_gqa=True) on the T4, without its cast/copy/scale kernels.
+DECODE_CACHED_SCALED = os.environ.get("IIPC_DECODE_CACHED_SCALED", "1") == "1"
 HYBRID = os.environ.get("IIPC_HYBRID", "0") == "1"
 VEC_WRITE = os.environ.get("IIPC_VEC_WRITE", "1") == "1"  # scatter K/V in one kernel per layer
 ADMIT_ORDER = os.environ.get("IIPC_ADMIT_ORDER", "fifo")  # fifo | shortest
