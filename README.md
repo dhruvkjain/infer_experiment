@@ -41,7 +41,7 @@ implements `submission.py::make_engine(context, variant)` with two variants:
 <img width="3691" height="2170" alt="image" src="https://github.com/user-attachments/assets/2421ba20-baf0-416c-a48b-ccbad96e7c8d" />
 
 ## flamegraph
-![](results\profile\flame-burst.svg)
+![Flame burst](./results/profile/flame-burst.svg)
 
 ## run on colab (T4)
 
